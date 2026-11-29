@@ -138,17 +138,17 @@ export default function DesprePage() {
             <div className={styles.locationInfo}>
               <h3 className={styles.locationName}>Challenge Store — Centru</h3>
               <p className={styles.locationAddress}>Stradela Teatrului 3, Chișinău</p>
-              <p className={styles.locationHours}>Luni-Duminică: 08:00 - 22:00</p>
+              <p className={styles.locationHours}>Luni-Duminică: 09:00 - 21:00</p>
             </div>
           </div>
           <div className={styles.locationCard}>
             <div className={styles.locationImg}>
-              <Image src="/img/magazin-portmall.jpg" alt="Challenge Store Port Mall" fill sizes="(max-width: 900px) 100vw, 33vw" style={{ objectFit: 'cover' }} />
+              <Image src="/img/photo1.jpg" alt="Challenge Store Port Mall" fill sizes="(max-width: 900px) 100vw, 33vw" style={{ objectFit: 'cover' }} />
             </div>
             <div className={styles.locationInfo}>
               <h3 className={styles.locationName}>Challenge Store — Port Mall (et. 4)</h3>
               <p className={styles.locationAddress}>Strada Mihai Sadoveanu 42/6, MD-2075, Chișinău</p>
-              <p className={styles.locationHours}>Luni-Duminică: 08:00 - 22:00</p>
+              <p className={styles.locationHours}>Luni-Duminică: 10:00 - 22:00</p>
             </div>
           </div>
           <div className={styles.locationCard}>
@@ -158,7 +158,7 @@ export default function DesprePage() {
             <div className={styles.locationInfo}>
               <h3 className={styles.locationName}>Challenge Store — Evi Mall Bălți</h3>
               <p className={styles.locationAddress}>str. Nicolae Iorga 1, Bălți</p>
-              <p className={styles.locationHours}>Luni-Duminică: 08:00 - 22:00</p>
+              <p className={styles.locationHours}>Luni-Duminică: 10:00 - 22:00</p>
             </div>
           </div>
         </div>
