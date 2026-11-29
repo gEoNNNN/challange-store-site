@@ -465,6 +465,64 @@
 }
 
 /* Price range */
+.priceInputs {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding-top: 10px;
+}
+
+.priceField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #6b7280;
+}
+
+.priceField input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #d9e2dd;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #2b2b2b;
+  background: #fff;
+}
+
+.priceField input:focus {
+  outline: 2px solid rgba(1, 147, 74, 0.25);
+  border-color: #01934a;
+}
+
+.priceApply {
+  width: 100%;
+  margin-top: 10px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: #01934a;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.priceApply:hover {
+  background: #017c3e;
+}
+
+.priceHint {
+  margin: 6px 0 0;
+  font-size: 11px;
+  color: #9ca3af;
+}
+
 .priceDisplay {
   display: flex;
   align-items: center;

@@ -81,7 +81,7 @@ export default function DesprePage() {
         </div>
         <div className={styles.stat}>
           <BsBoxSeam size={24} className={styles.statIcon} />
-          <span className={styles.statNum}>500+</span>
+          <span className={styles.statNum}>1000+</span>
           <span className={styles.statLabel}>{t.aboutPage.statProducts}</span>
         </div>
         <div className={styles.stat}>

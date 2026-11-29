@@ -101,7 +101,10 @@
     "addToCart": "Adaugă în coș",
     "addedToCart": "Adăugat!",
     "inStock": "În stoc",
-    "outOfStock": "Indisponibil"
+    "outOfStock": "Indisponibil",
+    "priceFrom": "De la",
+    "priceTo": "Până la",
+    "priceApply": "Aplică prețul"
   },
   "reviewsPage": {
     "breadcrumbHome": "Acasă",
@@ -165,7 +168,7 @@
     "uniqueTitleAccent": "diferiți",
     "uniqueText": "Nu suntem doar un magazin — suntem poarta ta către gusturile autentice ale lumii, cu garanția calității la fiecare pas.",
     "uniqueCta": "Vezi produsele",
-    "unique1Title": "500+ produse internaționale",
+    "unique1Title": "1000+ produse internaționale",
     "unique1Text": "De la KitKat și Snickers până la băuturi exotice asiatice.",
     "unique2Title": "12 țări de origine",
     "unique2Text": "SUA, Japonia, Coreea, China și cele mai bune branduri europene.",

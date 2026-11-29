@@ -96,7 +96,8 @@ export async function GET(req: NextRequest) {
     const maxPrice = maxPriceParam === null ? Number.NaN : Number(maxPriceParam);
     const sort = req.nextUrl.searchParams.get("sort") || "featured";
 
-    const conditions = ["depot_stock > 0"];
+    // Sub 35 MDL sunt produse inexistente în catalogul real.
+    const conditions = ["depot_stock > 0", `${PRICE_EXPRESSION} >= 35`];
     const params: unknown[] = [];
     const addParam = (value: unknown) => {
       params.push(value);

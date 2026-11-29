@@ -101,7 +101,10 @@
     "addToCart": "Add to cart",
     "addedToCart": "Added!",
     "inStock": "In stock",
-    "outOfStock": "Unavailable"
+    "outOfStock": "Unavailable",
+    "priceFrom": "From",
+    "priceTo": "To",
+    "priceApply": "Apply price"
   },
   "reviewsPage": {
     "breadcrumbHome": "Home",
@@ -165,7 +168,7 @@
     "uniqueTitleAccent": "different",
     "uniqueText": "We're not just a store — we're your gateway to authentic world flavors, with quality guaranteed at every step.",
     "uniqueCta": "View products",
-    "unique1Title": "500+ international products",
+    "unique1Title": "1000+ international products",
     "unique1Text": "From KitKat and Snickers to exotic Asian drinks.",
     "unique2Title": "12 countries of origin",
     "unique2Text": "USA, Japan, Korea, China and the best European brands.",

@@ -11,12 +11,13 @@ import {
 } from "react-icons/bs";
 import { useCart } from "../context/CartContext";
 import { useFavorites } from "../context/FavoritesContext";
-import { CATEGORIES, COUNTRIES, ATTRIBUTES, Product } from "./productsData";
+import { CATEGORIES, Product } from "./productsData";
 import { useTranslations } from "../context/LanguageContext";
 import Footer from "../components/Footer";
 import styles from "./page.module.css";
 
-const PRICE_MAX_DEFAULT = 5000;
+const PRICE_MIN = 35;
+const PRICE_MAX_DEFAULT = 4000;
 
 const PRICE_MAX = PRICE_MAX_DEFAULT;
 const PAGE_SIZE = 16;
@@ -87,16 +88,26 @@ export default function ProduseePage() {
   const [search, setSearch]           = useState("");
   const [sortBy, setSortBy]           = useState("featured");
   const [viewMode, setViewMode]       = useState<"grid" | "list">("grid");
-  const [collapsed, setCollapsed]     = useState<string[]>(["cat", "brand", "price", "country", "attr"]);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [collapsed, setCollapsed]     = useState<string[]>(["cat", "brand", "price"]);
+  // Pe mobil filtrul pornește ÎNCHIS (altfel panoul acoperă produsele la intrare).
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activeCategory, setActiveCategory] = useState("Toate");
 
   const [selCategories, setSelCategories] = useState<string[]>([]);
   const [selBrands, setSelBrands]         = useState<string[]>([]);
-  const [selCountries, setSelCountries]   = useState<string[]>([]);
-  const [selAttributes, setSelAttributes] = useState<string[]>([]);
-  const [priceRange, setPriceRange]       = useState<[number, number]>([0, PRICE_MAX]);
+  const [priceRange, setPriceRange]       = useState<[number, number]>([PRICE_MIN, PRICE_MAX]);
+  const [minInput, setMinInput]           = useState(String(PRICE_MIN));
+  const [maxInput, setMaxInput]           = useState(String(PRICE_MAX));
   const loadMoreRef = useRef<HTMLDivElement>(null);
+
+  // Pe desktop filtrele sunt deschise din start; pe mobil rămân închise.
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 961px)");
+    const sync = () => setSidebarOpen(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
 
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -113,15 +124,6 @@ export default function ProduseePage() {
   }, []);
 
   const loadProducts = useCallback(async (offset: number, append: boolean, signal?: AbortSignal) => {
-    const unsupportedFilter = selCountries.length > 0 || selAttributes.length > 0;
-    if (unsupportedFilter) {
-      setAllProducts([]);
-      setTotal(0);
-      setHasMore(false);
-      setLoading(false);
-      return;
-    }
-
     if (append) setLoadingMore(true);
     else setLoading(true);
     const params = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(offset), sort: sortBy });
@@ -130,7 +132,7 @@ export default function ProduseePage() {
     const categories = new Set(selCategories);
     if (activeCategory !== "Toate") categories.add(activeCategory);
     categories.forEach((category) => params.append("category", category));
-    if (priceRange[0] > 0) params.set("minPrice", String(priceRange[0]));
+    params.set("minPrice", String(priceRange[0]));
     if (priceRange[1] < PRICE_MAX) params.set("maxPrice", String(priceRange[1]));
 
     try {
@@ -150,7 +152,7 @@ export default function ProduseePage() {
         setLoadingMore(false);
       }
     }
-  }, [activeCategory, priceRange, search, selAttributes, selBrands, selCategories, selCountries, sortBy]);
+  }, [activeCategory, priceRange, search, selBrands, selCategories, sortBy]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -182,18 +184,27 @@ export default function ProduseePage() {
   const chips: { label: string; clear: () => void }[] = [
     ...selCategories.map((c) => ({ label: c, clear: () => setSelCategories((p) => p.filter((x) => x !== c)) })),
     ...selBrands.map((b)     => ({ label: b, clear: () => setSelBrands((p)     => p.filter((x) => x !== b)) })),
-    ...selCountries.map((c)  => ({ label: c, clear: () => setSelCountries((p)  => p.filter((x) => x !== c)) })),
-    ...selAttributes.map((a) => ({ label: a, clear: () => setSelAttributes((p) => p.filter((x) => x !== a)) })),
-    ...(priceRange[0] > 0 || priceRange[1] < PRICE_MAX
-      ? [{ label: `${priceRange[0]}–${priceRange[1]} MDL`, clear: () => setPriceRange([0, PRICE_MAX]) }]
+    ...(priceRange[0] !== PRICE_MIN || priceRange[1] !== PRICE_MAX
+      ? [{ label: `${priceRange[0]}–${priceRange[1]} MDL`, clear: () => applyPrice(PRICE_MIN, PRICE_MAX) }]
       : []),
   ];
 
   const clearAll = () => {
-    setSelCategories([]); setSelBrands([]); setSelCountries([]);
-    setSelAttributes([]); setPriceRange([0, PRICE_MAX]);
+    setSelCategories([]); setSelBrands([]);
+    applyPrice(PRICE_MIN, PRICE_MAX);
     setActiveCategory("Toate"); setSearch("");
   };
+
+  /** Aplică prețul introdus manual, cu limite 35–4000 MDL. */
+  function applyPrice(min: number, max: number) {
+    const clamp = (v: number) => Math.min(PRICE_MAX, Math.max(PRICE_MIN, Number.isFinite(v) ? Math.round(v) : PRICE_MIN));
+    let low = clamp(min);
+    let high = clamp(max);
+    if (low > high) [low, high] = [high, low];
+    setPriceRange([low, high]);
+    setMinInput(String(low));
+    setMaxInput(String(high));
+  }
 
   const handleAddToCart = (product: Product) => {
     addToCart(product);
@@ -284,12 +295,12 @@ export default function ProduseePage() {
             </div>
             <div className={styles.heroBentoSide}>
               <div className={styles.heroBentoSmall}>
-                <Image src="/img/photo2.jpg" alt="Produse internaționale" fill
+                <Image src="/img/magazin-balti.jpg" alt="Challenge Store Bălți" fill
                   sizes="(max-width:900px) 50vw, 20vw" style={{ objectFit: "cover" }} />
-                <span className={styles.heroBentoTag}>🚀 500+ produse</span>
+                <span className={styles.heroBentoTag}>🚀 1000+ produse</span>
               </div>
               <div className={styles.heroBentoSmall}>
-                <Image src="/img/photo3.jpg" alt="Colecție" fill
+                <Image src="/img/magazin-centru.jpg" alt="Challenge Store Centru" fill
                   sizes="(max-width:900px) 50vw, 20vw" style={{ objectFit: "cover" }} />
                 <span className={styles.heroBentoTag}>🌍 12 țări</span>
               </div>
@@ -351,35 +362,42 @@ export default function ProduseePage() {
           </FilterSection>
 
           <FilterSection title={t.productsPage.filterPrice} id="price" collapsed={collapsed.includes("price")} toggle={toggleCollapse}>
-            <div className={styles.priceDisplay}>
-              <span>{priceRange[0]} MDL</span><span>—</span><span>{priceRange[1]} MDL</span>
+            <div className={styles.priceInputs}>
+              <label className={styles.priceField}>
+                <span>{t.productsPage.priceFrom}</span>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={PRICE_MIN}
+                  max={PRICE_MAX}
+                  value={minInput}
+                  onChange={(e) => setMinInput(e.target.value)}
+                  onBlur={() => applyPrice(Number(minInput), Number(maxInput))}
+                  onKeyDown={(e) => { if (e.key === "Enter") applyPrice(Number(minInput), Number(maxInput)); }}
+                />
+              </label>
+              <label className={styles.priceField}>
+                <span>{t.productsPage.priceTo}</span>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={PRICE_MIN}
+                  max={PRICE_MAX}
+                  value={maxInput}
+                  onChange={(e) => setMaxInput(e.target.value)}
+                  onBlur={() => applyPrice(Number(minInput), Number(maxInput))}
+                  onKeyDown={(e) => { if (e.key === "Enter") applyPrice(Number(minInput), Number(maxInput)); }}
+                />
+              </label>
             </div>
-            <input type="range" min={0} max={PRICE_MAX} value={priceRange[0]}
-              className={styles.rangeInput}
-              onChange={(e) => { const v = +e.target.value; if (v <= priceRange[1]) setPriceRange([v, priceRange[1]]); }} />
-            <input type="range" min={0} max={PRICE_MAX} value={priceRange[1]}
-              className={styles.rangeInput}
-              onChange={(e) => { const v = +e.target.value; if (v >= priceRange[0]) setPriceRange([priceRange[0], v]); }} />
-          </FilterSection>
-
-          <FilterSection title="Țara de origine" id="country" collapsed={collapsed.includes("country")} toggle={toggleCollapse}>
-            {COUNTRIES.map((c) => (
-              <label key={c} className={styles.checkRow}>
-                <input type="checkbox" checked={selCountries.includes(c)}
-                  onChange={() => toggleArr(selCountries, c, setSelCountries)} />
-                <span>{c}</span>
-              </label>
-            ))}
-          </FilterSection>
-
-          <FilterSection title={t.productsPage.filterAttributes} id="attr" collapsed={collapsed.includes("attr")} toggle={toggleCollapse}>
-            {ATTRIBUTES.map((a) => (
-              <label key={a} className={styles.checkRow}>
-                <input type="checkbox" checked={selAttributes.includes(a)}
-                  onChange={() => toggleArr(selAttributes, a, setSelAttributes)} />
-                <span>{a}</span>
-              </label>
-            ))}
+            <button
+              type="button"
+              className={styles.priceApply}
+              onClick={() => applyPrice(Number(minInput), Number(maxInput))}
+            >
+              {t.productsPage.priceApply}
+            </button>
+            <p className={styles.priceHint}>{PRICE_MIN} – {PRICE_MAX} MDL</p>
           </FilterSection>
         </aside>
 

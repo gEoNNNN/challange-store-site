@@ -67,7 +67,7 @@ export default function PartnersSection() {
           </motion.div>
           <div className={styles.statDivider} />
           <motion.div className={styles.stat} variants={staggerItem}>
-            <span className={styles.statNum}><CountUp end={500} suffix="+" /></span>
+            <span className={styles.statNum}><CountUp end={1000} suffix="+" /></span>
             <span className={styles.statLabel}>{t.partners.statProducts}</span>
           </motion.div>
           <div className={styles.statDivider} />
