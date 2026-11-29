@@ -47,8 +47,24 @@ function toTextResult(result: pg.QueryResult): unknown[] {
   return rows;
 }
 
+const TRANSIENT_DB_ERROR =
+  /ECONNRESET|ECONNREFUSED|ETIMEDOUT|Connection terminated|connection closed|server closed the connection|too many clients|53300|57P01|40001|could not serialize/i;
+
+/** Reîncearcă o singură dată erorile tranzitorii (conexiune pooler închisă, conflict serializare). */
+async function withDbRetry<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (error) {
+    const text = error instanceof Error ? `${error.message} ${(error as { code?: string }).code ?? ""}` : String(error);
+    if (!TRANSIENT_DB_ERROR.test(text)) throw error;
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    return fn();
+  }
+}
+
 function makeSql(executor: pg.Pool | pg.PoolClient, pool?: pg.Pool): Sql {
-  const run = (text: string, values: readonly unknown[]) => executor.query(text, [...values]);
+  const run = (text: string, values: readonly unknown[]) =>
+    withDbRetry(() => executor.query(text, [...values]));
 
   const sql = ((strings: TemplateStringsArray, ...values: unknown[]) =>
     run(strings.reduce((acc, chunk, i) => `${acc}$${i}${chunk}`), values).then(toTextResult)
@@ -59,20 +75,22 @@ function makeSql(executor: pg.Pool | pg.PoolClient, pool?: pg.Pool): Sql {
   sql.transaction = async <T,>(fn: (txn: Sql) => unknown, options?: TransactionOptions): Promise<T> => {
     if (!pool) throw new Error("transaction() needs the pool client, not a transaction");
     const begin = beginStatementFor(options?.isolationLevel);
-    const client = await pool.connect();
-    try {
-      await client.query(begin);
-      const txn = makeSql(client);
-      const pending = fn(txn);
-      const settled = Array.isArray(pending) ? await Promise.all(pending) : await pending;
-      await client.query("COMMIT");
-      return settled as T;
-    } catch (error) {
-      await client.query("ROLLBACK").catch(() => undefined);
-      throw error;
-    } finally {
-      client.release();
-    }
+    return withDbRetry(async () => {
+      const client = await pool.connect();
+      try {
+        await client.query(begin);
+        const txn = makeSql(client);
+        const pending = fn(txn);
+        const settled = Array.isArray(pending) ? await Promise.all(pending) : await pending;
+        await client.query("COMMIT");
+        return settled as T;
+      } catch (error) {
+        await client.query("ROLLBACK").catch(() => undefined);
+        throw error;
+      } finally {
+        client.release();
+      }
+    });
   };
 
   sql.close = async () => {

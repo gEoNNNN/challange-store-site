@@ -136,15 +136,19 @@ function getPublicOrigin(req: NextRequest) {
     process.env.NEXT_PUBLIC_BACKEND_URL?.trim();
   const requestOrigin = req.nextUrl.origin;
   if (!configured) return requestOrigin;
+
+  // Acceptăm și „challengestore.md” fără schemă: altfel `new URL` arunca și comanda
+  // pica cu eroarea generică, deși platforma de plată era configurată corect.
+  const candidate = /^https?:\/\//i.test(configured) ? configured : `https://${configured}`;
   try {
-    const url = new URL(configured);
+    const url = new URL(candidate);
     // Un localhost rămas în env nu trebuie să ajungă în callback-urile maib din producție.
     if (process.env.NODE_ENV === "production" && ["localhost", "127.0.0.1"].includes(url.hostname)) {
       return requestOrigin;
     }
     return url.origin;
   } catch {
-    throw new Error("Public site URL is invalid");
+    return requestOrigin;
   }
 }
 
@@ -395,9 +399,14 @@ export async function POST(req: NextRequest) {
         { status: 400 },
       );
     }
-    console.error("[/api/order] Comanda nu a putut fi salvată", error instanceof Error ? error.message : "unknown error");
+    console.error("[/api/order] Comanda nu a putut fi salvată", error instanceof Error ? error.stack ?? error.message : error);
     return NextResponse.json(
-      { ok: false, error: "Comanda nu a putut fi procesată. Încearcă din nou." },
+      {
+        ok: false,
+        error: "Comanda nu a putut fi procesată. Încearcă din nou.",
+        // Diagnostic temporar: mesajul tehnic ajută la identificarea cauzei din producție.
+        detail: error instanceof Error ? error.message : String(error),
+      },
       { status: 500 },
     );
   }

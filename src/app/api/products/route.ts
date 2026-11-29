@@ -10,6 +10,10 @@ const PRODUCT_COLUMNS = "uid, name, price, promotion_price, depot_stock, brand, 
 // Cache scurt la CDN: stocul se schimbă la fiecare sync (30 min), dar un cache lung
 // ținea pe site o listă veche (uneori golă) timp de minute după fiecare modificare.
 const CACHE_HEADERS = { "Cache-Control": "public, s-maxage=15, stale-while-revalidate=30" };
+
+type ProductsPayload = { items: unknown[]; total: number; hasMore: boolean };
+/** Ultimul răspuns bun, ca o cădere scurtă a bazei să nu golească catalogul. */
+const lastGood = new Map<string, { payload: ProductsPayload; at: number }>();
 type ProductRow = Pick<DbProduct, "uid" | "name" | "price" | "promotion_price" | "depot_stock" | "brand" | "category" | "description" | "has_image" | "image_url">;
 
 function getImageUrl(product: ProductRow) {
@@ -144,13 +148,22 @@ export async function GET(req: NextRequest) {
     const total = Number(countRows[0]?.total ?? 0);
 
     console.log(`[/api/products] DB → ${rows.length}/${total} produse, offset ${offset} (${Date.now() - t0}ms)`);
-    return NextResponse.json({
+    const payload = {
       items: rows.map((row, i) => mapRow(row, i, offset)),
       total,
       hasMore: offset + rows.length < total,
-    }, { headers: CACHE_HEADERS });
+    };
+    lastGood.set(req.nextUrl.search, { payload, at: Date.now() });
+    return NextResponse.json(payload, { headers: CACHE_HEADERS });
   } catch (err) {
     console.error(`[/api/products] Error:`, err);
+    // Dacă baza dă o eroare trecătoare, servim ultimul răspuns bun ca să nu dispară catalogul.
+    const cached = lastGood.get(req.nextUrl.search);
+    if (cached && Date.now() - cached.at < 15 * 60_000) {
+      return NextResponse.json(cached.payload, {
+        headers: { "Cache-Control": "no-store", "x-products-fallback": "1" },
+      });
+    }
     return NextResponse.json({ items: [], total: 0, hasMore: false }, { status: 500 });
   }
 }

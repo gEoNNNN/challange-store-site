@@ -35,6 +35,7 @@ type OrderResponse = {
   checkoutUrl?: string;
   qr?: { url: string; qrId: string; expiresAt: string };
   error?: string;
+  detail?: string;
 };
 
 export default function CheckoutPage() {
@@ -110,7 +111,11 @@ export default function CheckoutPage() {
       });
       const data = await res.json() as OrderResponse;
       if (!res.ok || !data.ok || !data.code) {
-        setSubmitError(data.error || "Comanda nu a putut fi procesată. Încearcă din nou.");
+        setSubmitError(
+          data.error
+            ? `${data.error}${data.detail ? ` (${data.detail})` : ""}`
+            : "Comanda nu a putut fi procesată. Încearcă din nou."
+        );
         return;
       }
       if (paymentMethod === "maib") {

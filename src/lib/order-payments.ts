@@ -128,7 +128,7 @@ export async function releaseOrderStock(orderId: string, paymentStatus: string) 
         status = 'cancelled',
         stock_released_at = NOW()
       WHERE id = ${orderId}
-        AND payment_method = 'maib'
+        AND payment_method IN ('maib', 'mia_qr')
         AND payment_status <> 'paid'
         AND stock_released_at IS NULL
       RETURNING id
