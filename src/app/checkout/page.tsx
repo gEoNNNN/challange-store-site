@@ -565,7 +565,7 @@ export default function CheckoutPage() {
                 <span className={styles.paymentIcon}><BsCreditCard2Front size={21} /></span>
                 <span className={styles.paymentCopy}>
                   <strong>Plată online prin maib</strong>
-                  <small><BsQrCode size={12} /> Card bancar · checkout securizat</small>
+                  <small><BsQrCode size={12} /> Card bancar sau aplicația MIA · checkout securizat</small>
                 </span>
               </label>
               <label className={`${styles.paymentOption} ${paymentMethod === "mia_qr" ? styles.paymentOptionActive : ""}`}>

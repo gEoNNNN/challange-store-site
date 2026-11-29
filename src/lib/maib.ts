@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-const DEFAULT_BASE_URL = "https://sandbox.maibmerchants.md";
+const DEFAULT_BASE_URL = "https://api.maibmerchants.md";
 const SIGNATURE_MAX_AGE_MS = 5 * 60 * 1000;
 
 interface MaibEnvelope<T> {

@@ -8,7 +8,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
  * și același `MAIB_BASE_URL` (implicit sandbox).
  */
 
-const DEFAULT_BASE_URL = "https://sandbox.maibmerchants.md";
+const DEFAULT_BASE_URL = "https://api.maibmerchants.md";
 
 interface MaibEnvelope<T> {
   result: T | null;
