@@ -71,7 +71,9 @@ export function proxy(req: NextRequest) {
   }
 
   const password = process.env.SITE_LOCK_PASSWORD?.trim();
-  if (!password) return NextResponse.next();
+  // Site-ul e public: blocarea se activează doar cu SITE_LOCK_ENABLED=true.
+  const lockEnabled = process.env.SITE_LOCK_ENABLED?.trim().toLowerCase() === "true";
+  if (!lockEnabled || !password) return NextResponse.next();
 
   if (PASSWORD_FREE_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`))) {
     return NextResponse.next();

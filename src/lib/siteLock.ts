@@ -7,16 +7,20 @@
  * writes while orders are closed.
  */
 
-/** True when `SITE_LOCK_PASSWORD` is set: the whole site requires Basic Auth. */
+/**
+ * Site-ul este public. Blocarea se activează doar dacă `SITE_LOCK_ENABLED=true`
+ * (și atunci e nevoie și de `SITE_LOCK_PASSWORD`), ca la lansare să fie deschis
+ * fără să depindă de variabile rămase în Vercel.
+ */
 export function isSiteLocked(): boolean {
-  return Boolean(process.env.SITE_LOCK_PASSWORD?.trim());
+  return process.env.SITE_LOCK_ENABLED?.trim().toLowerCase() === "true"
+    && Boolean(process.env.SITE_LOCK_PASSWORD?.trim());
 }
 
 /**
- * Orders are open unless `NEXT_PUBLIC_ORDERS_ENABLED` is explicitly "false",
- * so a forgotten env var keeps the previous (working) behavior instead of silently
- * blocking checkout. The flag is `NEXT_PUBLIC_` because the checkout UI reads it too.
+ * Comenzile sunt active. Pentru o oprire temporară, schimbă valoarea în `false`
+ * (nu depinde de variabile de mediu, ca să nu rămână blocat din greșeală).
  */
 export function ordersEnabled(): boolean {
-  return process.env.NEXT_PUBLIC_ORDERS_ENABLED?.trim().toLowerCase() !== "false";
+  return true;
 }

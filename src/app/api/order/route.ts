@@ -65,10 +65,11 @@ function parseOrder(body: unknown): OrderData {
   if (!/^\+?[0-9 ()-]{7,24}$/.test(phone)) {
     throw new ValidationError("Numărul de telefon nu este valid.");
   }
-  if (paymentMethod !== "cod" && paymentMethod !== "maib") {
-    throw new ValidationError("Metoda de plată nu este validă.");
+  // Doar plata online prin maib; numerarul la livrare a fost scos.
+  if (paymentMethod !== "maib") {
+    throw new ValidationError("Metoda de plată nu este validă. Este disponibilă doar plata online prin maib.");
   }
-  if (paymentMethod === "maib") normalizeMaibPhone(phone);
+  normalizeMaibPhone(phone);
   if (!Array.isArray(body.items) || body.items.length === 0 || body.items.length > MAX_ITEMS) {
     throw new ValidationError("Produsele comenzii nu sunt valide.");
   }

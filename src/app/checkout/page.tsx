@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   BsTrash, BsDash, BsPlus, BsCheckCircleFill,
   BsBag, BsArrowLeft, BsTruck, BsShield, BsTelephone,
-  BsCashCoin, BsCreditCard2Front, BsQrCode,
+  BsCreditCard2Front, BsQrCode,
 } from "react-icons/bs";
 import { useCart } from "../context/CartContext";
 import { useLanguage } from "../context/LanguageContext";
@@ -437,33 +437,18 @@ export default function CheckoutPage() {
 
             <fieldset className={styles.paymentFieldset}>
               <legend>Metoda de plată</legend>
-              <label className={`${styles.paymentOption} ${paymentMethod === "maib" ? styles.paymentOptionActive : ""}`}>
+              <label className={`${styles.paymentOption} ${styles.paymentOptionActive}`}>
                 <input
                   type="radio"
                   name="payment-method"
                   value="maib"
-                  checked={paymentMethod === "maib"}
+                  checked
                   onChange={() => setPaymentMethod("maib")}
                 />
                 <span className={styles.paymentIcon}><BsCreditCard2Front size={21} /></span>
                 <span className={styles.paymentCopy}>
                   <strong>Plată online prin maib</strong>
                   <small><BsQrCode size={12} /> Card bancar sau MIA QR · checkout securizat</small>
-                </span>
-                <span className={styles.paymentBadge}>Recomandat</span>
-              </label>
-              <label className={`${styles.paymentOption} ${paymentMethod === "cod" ? styles.paymentOptionActive : ""}`}>
-                <input
-                  type="radio"
-                  name="payment-method"
-                  value="cod"
-                  checked={paymentMethod === "cod"}
-                  onChange={() => setPaymentMethod("cod")}
-                />
-                <span className={styles.paymentIcon}><BsCashCoin size={21} /></span>
-                <span className={styles.paymentCopy}>
-                  <strong>Plată la livrare</strong>
-                  <small>Achită comanda curierului la primire</small>
                 </span>
               </label>
             </fieldset>
@@ -502,15 +487,13 @@ export default function CheckoutPage() {
               {paymentMethod === "maib" ? <BsCreditCard2Front size={18} /> : <BsCheckCircleFill size={17} />}
               {submitting
                 ? paymentMethod === "maib" ? "Se deschide plata securizată…" : "Se verifică prețul și stocul…"
-                : paymentMethod === "maib" ? `Continuă spre plată — ${TOTAL} MDL` : `Plasează comanda — ${TOTAL} MDL`}
+                : `Continuă spre plată — ${TOTAL} MDL`}
             </button>
             <p className={styles.secureNote}>
               <BsShield size={13} />
-              {paymentMethod === "maib"
-                ? "Datele de plată sunt procesate direct de maib și nu ajung pe site."
-                : "Prețul și stocul sunt reverificate securizat înainte de confirmare."}
+              Datele de plată sunt procesate direct de maib și nu ajung pe site.
             </p>
-            {paymentMethod === "maib" && <PaymentLogos label="Plăți procesate securizat de maib" />}
+            <PaymentLogos label="Plăți procesate securizat de maib" />
           </form>
 
         </div>
