@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { ensureOrderSchema, ensureSchema, getDb } from "@/lib/db";
 import { ordersEnabled } from "@/lib/siteLock";
 import { cancelMaibCheckout, createMaibCheckout } from "@/lib/maib";
+import { createMaibQr } from "@/lib/maibQr";
 import { notifyOrderById, releaseOrderStock } from "@/lib/order-payments";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +20,7 @@ type OrderData = {
   address: string;
   city: string;
   comment: string;
-  paymentMethod: "cod" | "maib";
+  paymentMethod: "maib" | "mia_qr";
   language: "ro" | "ru" | "en";
   items: OrderItem[];
 };
@@ -65,9 +66,9 @@ function parseOrder(body: unknown): OrderData {
   if (!/^\+?[0-9 ()-]{7,24}$/.test(phone)) {
     throw new ValidationError("Numărul de telefon nu este valid.");
   }
-  // Doar plata online prin maib; numerarul la livrare a fost scos.
-  if (paymentMethod !== "maib") {
-    throw new ValidationError("Metoda de plată nu este validă. Este disponibilă doar plata online prin maib.");
+  // Numerarul la livrare a fost scos; rămân cardul (checkout maib) și MIA QR.
+  if (paymentMethod !== "maib" && paymentMethod !== "mia_qr") {
+    throw new ValidationError("Metoda de plată nu este validă.");
   }
   normalizeMaibPhone(phone);
   if (!Array.isArray(body.items) || body.items.length === 0 || body.items.length > MAX_ITEMS) {
@@ -184,9 +185,9 @@ export async function POST(req: NextRequest) {
         )
         VALUES (
           ${orderId}, ${code}, ${order.name}, ${order.email}, ${order.phone}, ${order.address}, ${order.city}, ${order.comment},
-          ${order.paymentMethod === "maib" ? "awaiting_payment" : "new"},
+          ${order.paymentMethod === "maib" || order.paymentMethod === "mia_qr" ? "awaiting_payment" : "new"},
           ${order.paymentMethod},
-          ${order.paymentMethod === "maib" ? "pending" : "not_required"}
+          ${order.paymentMethod === "maib" || order.paymentMethod === "mia_qr" ? "pending" : "not_required"}
         )
       `,
       txn`
@@ -266,6 +267,41 @@ export async function POST(req: NextRequest) {
       quantity: number;
       line_number: number;
     }[]).sort((a, b) => a.line_number - b.line_number);
+
+    if (order.paymentMethod === "mia_qr") {
+      try {
+        const publicOrigin = getPublicOrigin(req);
+        const qr = await createMaibQr({
+          orderId: savedOrder.code,
+          amount: total,
+          description: `Comandă Challenge Store ${savedOrder.code}`,
+          callbackUrl: `${publicOrigin}/api/payments/maib/qr/callback`,
+        });
+        await sql`
+          UPDATE orders
+          SET maib_qr_id = ${qr.qrId},
+              maib_qr_url = ${qr.url},
+              maib_qr_expires_at = ${qr.expiresAt}
+          WHERE id = ${orderId}
+        `;
+        return NextResponse.json({
+          ok: true,
+          code: savedOrder.code,
+          subtotal,
+          shipping,
+          total,
+          paymentMethod: "mia_qr",
+          qr: { url: qr.url, qrId: qr.qrId, expiresAt: qr.expiresAt },
+        }, { status: 201, headers: { "Cache-Control": "no-store" } });
+      } catch (error) {
+        await releaseOrderStock(orderId, "init_failed");
+        console.error("[/api/order] QR-ul MIA nu a putut fi generat", error instanceof Error ? error.message : "unknown error");
+        return NextResponse.json(
+          { ok: false, error: "Codul QR nu a putut fi generat. Încearcă din nou sau alege plata cu cardul." },
+          { status: 502 },
+        );
+      }
+    }
 
     if (order.paymentMethod === "maib") {
       let createdCheckoutId: string | null = null;

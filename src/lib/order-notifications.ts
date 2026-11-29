@@ -18,7 +18,7 @@ export interface OrderNotification {
   shipping: number;
   total: number;
   items: OrderNotificationItem[];
-  paymentMethod: "cod" | "maib";
+  paymentMethod: "cod" | "maib" | "mia_qr";
   paidAt: string | Date | null;
 }
 
@@ -64,7 +64,8 @@ const SITE_LABEL = `${SITE_NAME} (${SITE_DOMAIN})`;
 
 const PAYMENT_METHOD_LABELS = {
   cod: "Plata la livrare (numerar sau card)",
-  maib: "Card bancar / MIA QR, procesat de maib",
+  maib: "Card bancar, procesat de maib",
+  mia_qr: "MIA QR (cod QR), procesat de maib",
 } as const;
 
 function escapeHtml(value: string) {
@@ -83,7 +84,7 @@ function cleanTelegramText(value: string, maxLength = 240) {
 
 function createEmailHtml(order: OrderNotification) {
   const paidAt = formatPaidAt(order.paidAt);
-  const isOnlinePaid = order.paymentMethod === "maib" && !!paidAt;
+  const isOnlinePaid = (order.paymentMethod === "maib" || order.paymentMethod === "mia_qr") && !!paidAt;
   const itemRows = order.items.map((item) => `
     <tr>
       <td style="padding:12px 0;border-bottom:1px solid #e8ece9;color:#2b2b2b;">${escapeHtml(item.name)}</td>
@@ -156,7 +157,7 @@ function createEmailHtml(order: OrderNotification) {
 
 function createEmailText(order: OrderNotification) {
   const paidAt = formatPaidAt(order.paidAt);
-  const isOnlinePaid = order.paymentMethod === "maib" && !!paidAt;
+  const isOnlinePaid = (order.paymentMethod === "maib" || order.paymentMethod === "mia_qr") && !!paidAt;
   const items = order.items
     .map((item) => `${item.quantity} × ${item.name} — ${formatMoney(item.unitPrice * item.quantity)}`)
     .join("\n");
@@ -197,7 +198,7 @@ async function sendCustomerEmail(order: OrderNotification) {
   const apiKey = requireEnv("BREVO_API_KEY");
   const senderEmail = requireEnv("ORDER_FROM_EMAIL");
   const senderName = process.env.ORDER_FROM_NAME?.trim() || "Challenge Store";
-  const isOnlinePaid = order.paymentMethod === "maib" && !!formatPaidAt(order.paidAt);
+  const isOnlinePaid = (order.paymentMethod === "maib" || order.paymentMethod === "mia_qr") && !!formatPaidAt(order.paidAt);
   const subject = isOnlinePaid
     ? `Plată confirmată – comanda #${order.code} | Challenge Store`
     : `Confirmare comandă #${order.code} | Challenge Store`;

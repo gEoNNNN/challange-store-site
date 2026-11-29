@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
@@ -31,8 +31,9 @@ type OrderResponse = {
   ok: boolean;
   code?: string;
   total?: number;
-  paymentMethod?: "cod" | "maib";
+  paymentMethod?: "maib" | "mia_qr";
   checkoutUrl?: string;
+  qr?: { url: string; qrId: string; expiresAt: string };
   error?: string;
 };
 
@@ -47,7 +48,9 @@ export default function CheckoutPage() {
   const [submitError, setSubmitError] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState<"cod" | "maib">("maib");
+  const [paymentMethod, setPaymentMethod] = useState<"maib" | "mia_qr">("maib");
+  const [qrPayment, setQrPayment] = useState<{ url: string; qrId: string; expiresAt: string; code: string; amount: number } | null>(null);
+  const [qrStatus, setQrStatus] = useState<"pending" | "paid" | "failed">("pending");
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [termsError, setTermsError] = useState("");
   const [orderNum] = useState(() => Math.floor(10000 + Math.random() * 90000));
@@ -118,9 +121,14 @@ export default function CheckoutPage() {
         window.location.assign(data.checkoutUrl);
         return;
       }
+
+      if (!data.qr?.url) {
+        setSubmitError("Codul QR nu a putut fi generat. Încearcă din nou.");
+        return;
+      }
       setOrderCode(data.code);
-      clearCart();
-      setSubmitted(true);
+      setQrStatus("pending");
+      setQrPayment({ ...data.qr, code: data.code, amount: data.total ?? totalPrice });
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch {
       setSubmitError("Nu ne-am putut conecta la server. Verifică conexiunea și încearcă din nou.");
@@ -128,6 +136,32 @@ export default function CheckoutPage() {
       setSubmitting(false);
     }
   }
+
+  /* ── Polling pentru plata MIA QR ── */
+  useEffect(() => {
+    if (!qrPayment || qrStatus !== "pending") return;
+    let cancelled = false;
+    const check = async () => {
+      try {
+        const res = await fetch(`/api/payments/maib/qr/status?code=${encodeURIComponent(qrPayment.code)}`, { cache: "no-store" });
+        const data = await res.json() as { status: "pending" | "paid" | "failed" | "not_found" };
+        if (cancelled) return;
+        if (data.status === "paid") {
+          setQrStatus("paid");
+          setSubmitted(true);
+          clearCart();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } else if (data.status === "failed") {
+          setQrStatus("failed");
+        }
+      } catch {
+        /* reîncercăm la următorul tick */
+      }
+    };
+    check();
+    const id = setInterval(check, 4000);
+    return () => { cancelled = true; clearInterval(id); };
+  }, [qrPayment, qrStatus]);
 
   /* ── Success state ── */
   if (submitted) {
@@ -142,10 +176,10 @@ export default function CheckoutPage() {
           <div className={styles.successIconWrap}>
             <BsCheckCircleFill size={56} color="#01934A" />
           </div>
-          <h1 className={styles.successTitle}>Comandă plasată!</h1>
+          <h1 className={styles.successTitle}>{qrPayment ? "Plată confirmată!" : "Comandă plasată!"}</h1>
           <p className={styles.successSub}>
-            Comanda <strong>#{orderCode ?? orderNum}</strong> a fost înregistrată cu succes.
-            Te vom contacta în cel mai scurt timp pentru confirmare.
+            Comanda <strong>#{orderCode ?? orderNum}</strong> a fost {qrPayment ? "achitată cu succes" : "înregistrată cu succes"}.
+            {qrPayment ? " Îți mulțumim! Preparăm comanda pentru livrare." : " Te vom contacta în cel mai scurt timp pentru confirmare."}
           </p>
           <div className={styles.successMeta}>
             <div className={styles.successMetaItem}>
@@ -166,6 +200,89 @@ export default function CheckoutPage() {
           <Link href="/produse" className={styles.successBtn}>
             Continuă cumpărăturile
           </Link>
+        </motion.div>
+      </div>
+    );
+  }
+
+  /* ── Plata MIA QR: cod generat, așteptăm confirmarea ── */
+  if (qrPayment && !submitted) {
+    return (
+      <div className={styles.successPage}>
+        <motion.div
+          className={styles.successCard}
+          initial={{ opacity: 0, scale: 0.92 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <span className={styles.qrBadge}>MIA QR</span>
+          <h1 className={styles.successTitle}>Scanează codul QR</h1>
+          <p className={styles.successSub}>
+            Deschide aplicația maib, scanează codul și confirmă plata de{" "}
+            <strong>{qrPayment.amount} MDL</strong> pentru comanda <strong>#{qrPayment.code}</strong>.
+          </p>
+
+          <div className={styles.qrBox}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={`/api/qr?data=${encodeURIComponent(qrPayment.url)}`}
+              alt="Cod QR pentru plata MIA"
+              width={260}
+              height={260}
+              className={styles.qrImage}
+            />
+          </div>
+
+          <div className={`${styles.qrStatusRow} ${qrStatus === "failed" ? styles.qrStatusFailed : ""}`}>
+            {qrStatus === "failed" ? (
+              <>Codul QR a expirat sau plata nu a putut fi finalizată.</>
+            ) : (
+              <>
+                <span className={styles.qrSpinner} aria-hidden="true" />
+                Așteptăm confirmarea plății… pagina se actualizează automat.
+              </>
+            )}
+          </div>
+
+          <p className={styles.qrHint}>
+            Codul este valabil 15 minute. Nu închide pagina până nu apare confirmarea.
+          </p>
+
+          <div className={styles.qrActions}>
+            {qrStatus === "failed" && (
+              <button
+                type="button"
+                className={styles.submitBtn}
+                onClick={async () => {
+                  try {
+                    const res = await fetch("/api/payments/maib/qr/retry", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ code: qrPayment.code }),
+                    });
+                    const data = await res.json() as { ok: boolean; paid?: boolean; qr?: { url: string; qrId: string; expiresAt: string }; error?: string };
+                    if (data.paid) { setSubmitted(true); clearCart(); return; }
+                    if (!data.ok || !data.qr) { setSubmitError(data.error ?? "Codul QR nu a putut fi regenerat."); return; }
+                    setQrStatus("pending");
+                    setQrPayment((prev) => prev ? { ...prev, ...data.qr! } : prev);
+                  } catch {
+                    setSubmitError("Codul QR nu a putut fi regenerat.");
+                  }
+                }}
+              >
+                Reîncearcă plata
+              </button>
+            )}
+            <button
+              type="button"
+              className={styles.qrSecondary}
+              onClick={() => { setQrPayment(null); setQrStatus("pending"); setPaymentMethod("maib"); }}
+            >
+              Alege plata cu cardul
+            </button>
+          </div>
+
+          {submitError && <p className={styles.submitError} role="alert">{submitError}</p>}
         </motion.div>
       </div>
     );
@@ -437,18 +554,32 @@ export default function CheckoutPage() {
 
             <fieldset className={styles.paymentFieldset}>
               <legend>Metoda de plată</legend>
-              <label className={`${styles.paymentOption} ${styles.paymentOptionActive}`}>
+              <label className={`${styles.paymentOption} ${paymentMethod === "maib" ? styles.paymentOptionActive : ""}`}>
                 <input
                   type="radio"
                   name="payment-method"
                   value="maib"
-                  checked
+                  checked={paymentMethod === "maib"}
                   onChange={() => setPaymentMethod("maib")}
                 />
                 <span className={styles.paymentIcon}><BsCreditCard2Front size={21} /></span>
                 <span className={styles.paymentCopy}>
                   <strong>Plată online prin maib</strong>
-                  <small><BsQrCode size={12} /> Card bancar sau MIA QR · checkout securizat</small>
+                  <small><BsQrCode size={12} /> Card bancar · checkout securizat</small>
+                </span>
+              </label>
+              <label className={`${styles.paymentOption} ${paymentMethod === "mia_qr" ? styles.paymentOptionActive : ""}`}>
+                <input
+                  type="radio"
+                  name="payment-method"
+                  value="mia_qr"
+                  checked={paymentMethod === "mia_qr"}
+                  onChange={() => setPaymentMethod("mia_qr")}
+                />
+                <span className={styles.paymentIcon}><BsQrCode size={21} /></span>
+                <span className={styles.paymentCopy}>
+                  <strong>MIA QR</strong>
+                  <small>Scanezi codul QR cu aplicația maib și confirmi plata</small>
                 </span>
               </label>
             </fieldset>
@@ -486,12 +617,14 @@ export default function CheckoutPage() {
             <button type="submit" className={styles.submitBtn} disabled={submitting || !ORDERS_OPEN}>
               {paymentMethod === "maib" ? <BsCreditCard2Front size={18} /> : <BsCheckCircleFill size={17} />}
               {submitting
-                ? paymentMethod === "maib" ? "Se deschide plata securizată…" : "Se verifică prețul și stocul…"
-                : `Continuă spre plată — ${TOTAL} MDL`}
+                ? paymentMethod === "maib" ? "Se deschide plata securizată…" : "Se generează codul QR…"
+                : paymentMethod === "maib" ? `Continuă spre plată — ${TOTAL} MDL` : `Generează codul QR — ${TOTAL} MDL`}
             </button>
             <p className={styles.secureNote}>
               <BsShield size={13} />
-              Datele de plată sunt procesate direct de maib și nu ajung pe site.
+              {paymentMethod === "maib"
+                ? "Datele de plată sunt procesate direct de maib și nu ajung pe site."
+                : "Codul QR este generat de maib și se plătește din aplicația bancară."}
             </p>
             <PaymentLogos label="Plăți procesate securizat de maib" />
           </form>

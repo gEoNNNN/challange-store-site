@@ -251,6 +251,9 @@ export async function ensureOrderSchema(sql: Sql) {
       maib_checkout_id TEXT,
       maib_checkout_url TEXT,
       maib_payment_id TEXT,
+      maib_qr_id    TEXT,
+      maib_qr_url   TEXT,
+      maib_qr_expires_at TIMESTAMPTZ,
       paid_at      TIMESTAMPTZ,
       stock_released_at TIMESTAMPTZ,
       notifications_claimed_at TIMESTAMPTZ,
@@ -265,6 +268,9 @@ export async function ensureOrderSchema(sql: Sql) {
   await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS maib_checkout_id TEXT`;
   await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS maib_checkout_url TEXT`;
   await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS maib_payment_id TEXT`;
+  await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS maib_qr_id TEXT`;
+  await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS maib_qr_url TEXT`;
+  await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS maib_qr_expires_at TIMESTAMPTZ`;
   await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS paid_at TIMESTAMPTZ`;
   await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS stock_released_at TIMESTAMPTZ`;
   await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS notifications_claimed_at TIMESTAMPTZ`;

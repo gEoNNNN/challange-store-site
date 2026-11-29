@@ -88,7 +88,7 @@ export async function notifyOrderById(orderId: string) {
       subtotal: Number(order.subtotal),
       shipping: Number(order.shipping),
       total: Number(order.total),
-      paymentMethod: order.payment_method === "maib" ? "maib" : "cod",
+      paymentMethod: order.payment_method === "maib" ? "maib" : order.payment_method === "mia_qr" ? "mia_qr" : "cod",
       paidAt: order.paid_at,
       items: items.map((item) => ({
         name: item.product_name,
@@ -149,8 +149,7 @@ export async function markOrderPaid(input: {
   paymentId?: string | null;
   amount: number;
   currency: string;
-}) {
-  const order = await getPaymentOrder(input.code, input.checkoutId);
+}) {  const order = await getPaymentOrder(input.code, input.checkoutId);
   if (!order) return null;
   if (order.stock_released_at) throw new Error("Stock reservation was already released");
   if (input.currency !== "MDL" || !sameMoney(Number(order.total), input.amount)) {
@@ -171,8 +170,58 @@ export async function markOrderPaid(input: {
   return { orderId: rows[0]?.id ?? order.id, changed: rows.length > 0 };
 }
 
-export async function reconcileMaibOrder(code: string, checkoutId: string): Promise<{
-  status: PublicPaymentStatus;
+type QrOrderRow = {
+  id: string;
+  code: string;
+  total: string;
+  payment_status: string;
+  stock_released_at: string | null;
+  maib_qr_id: string | null;
+};
+
+/** Comanda plătită prin MIA QR, identificată după cod + qrId. */
+async function getQrOrder(code: string, qrId: string) {
+  const sql = getDb();
+  await ensureOrderSchema(sql);
+  const rows = await sql`
+    SELECT id, code, total, payment_status, stock_released_at, maib_qr_id
+    FROM orders
+    WHERE code = ${code} AND maib_qr_id = ${qrId} AND payment_method = 'mia_qr'
+    LIMIT 1
+  ` as QrOrderRow[];
+  return rows[0] ?? null;
+}
+
+/** Marchează o comandă MIA QR ca plătită (după webhook sau polling). */
+export async function markQrOrderPaid(input: {
+  code: string;
+  qrId: string;
+  paymentId?: string | null;
+  amount: number;
+  currency: string;
+}) {
+  const order = await getQrOrder(input.code, input.qrId);
+  if (!order) return null;
+  if (order.stock_released_at) throw new Error("Stock reservation was already released");
+  if (input.currency !== "MDL" || !sameMoney(Number(order.total), input.amount)) {
+    throw new Error("Payment amount or currency does not match the order");
+  }
+
+  const sql = getDb();
+  const rows = await sql`
+    UPDATE orders
+    SET
+      payment_status = 'paid',
+      status = 'new',
+      maib_payment_id = COALESCE(${input.paymentId ?? null}, maib_payment_id),
+      paid_at = COALESCE(paid_at, NOW())
+    WHERE id = ${order.id} AND payment_status <> 'paid'
+    RETURNING id
+  ` as { id: string }[];
+  return { orderId: rows[0]?.id ?? order.id, changed: rows.length > 0 };
+}
+
+export async function reconcileMaibOrder(code: string, checkoutId: string): Promise<{  status: PublicPaymentStatus;
   orderId: string | null;
 }> {
   const order = await getPaymentOrder(code, checkoutId);
@@ -215,7 +264,7 @@ export interface PublicOrderSummary {
   total: number;
   currency: "MDL";
   paidAt: string | null;
-  paymentMethod: "cod" | "maib";
+  paymentMethod: "cod" | "maib" | "mia_qr";
   subtotal: number;
   shipping: number;
   items: { name: string; quantity: number; unitPrice: number }[];
@@ -244,7 +293,7 @@ export async function getOrderSummary(code: string, checkoutId: string): Promise
     total: Number(order.total),
     currency: "MDL",
     paidAt: toIsoDate(order.paid_at),
-    paymentMethod: order.payment_method === "maib" ? "maib" : "cod",
+    paymentMethod: order.payment_method === "maib" ? "maib" : order.payment_method === "mia_qr" ? "mia_qr" : "cod",
     subtotal: Number(order.subtotal),
     shipping: Number(order.shipping),
     items: items.map((item) => ({

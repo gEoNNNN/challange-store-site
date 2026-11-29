@@ -18,6 +18,7 @@ const PASSWORD_FREE_PATHS = [
   "/api/sync",
   "/api/payments/maib/reconcile",
   "/api/payments/maib/callback",
+  "/api/payments/maib/qr/callback",
   // robots.txt/sitemap.xml are generated in "stay out" mode while locked; serving them
   // beats a 401, which crawlers treat as "no instruction given".
   "/robots.txt",
