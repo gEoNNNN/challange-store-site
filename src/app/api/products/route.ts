@@ -169,10 +169,6 @@ export async function GET(req: NextRequest) {
         headers: { "Cache-Control": "no-store", "x-products-fallback": "stale" },
       });
     }
-    const reason = err instanceof Error ? `${err.message}${(err as { code?: string }).code ? ` [${(err as { code?: string }).code}]` : ""}` : String(err);
-    return NextResponse.json(
-      { items: [], total: 0, hasMore: false, detail: reason },
-      { status: 500, headers: { "Cache-Control": "no-store" } },
-    );
+    return NextResponse.json({ items: [], total: 0, hasMore: false }, { status: 500 });
   }
 }

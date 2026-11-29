@@ -400,12 +400,12 @@ export async function POST(req: NextRequest) {
       );
     }
     console.error("[/api/order] Comanda nu a putut fi salvată", error instanceof Error ? error.stack ?? error.message : error);
+    const debug = process.env.ORDER_DEBUG === "true";
     return NextResponse.json(
       {
         ok: false,
         error: "Comanda nu a putut fi procesată. Încearcă din nou.",
-        // Diagnostic temporar: mesajul tehnic ajută la identificarea cauzei din producție.
-        detail: error instanceof Error ? error.message : String(error),
+        ...(debug && error instanceof Error ? { detail: error.message } : {}),
       },
       { status: 500 },
     );
