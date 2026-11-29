@@ -131,9 +131,15 @@ function normalizeMaibPhone(phone: string) {
 
 function getPublicOrigin(req: NextRequest) {
   const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim() || process.env.NEXT_PUBLIC_BACKEND_URL?.trim();
-  if (!configured) return req.nextUrl.origin;
+  const requestOrigin = req.nextUrl.origin;
+  if (!configured) return requestOrigin;
   try {
-    return new URL(configured).origin;
+    const url = new URL(configured);
+    // Un localhost rămas în env nu trebuie să ajungă în callback-urile maib din producție.
+    if (process.env.NODE_ENV === "production" && ["localhost", "127.0.0.1"].includes(url.hostname)) {
+      return requestOrigin;
+    }
+    return url.origin;
   } catch {
     throw new Error("Public site URL is invalid");
   }

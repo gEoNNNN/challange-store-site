@@ -32,12 +32,20 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const origin = process.env.NEXT_PUBLIC_SITE_URL?.trim() || req.nextUrl.origin;
+    const configuredOrigin = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+    let origin = req.nextUrl.origin;
+    if (configuredOrigin) {
+      try {
+        const url = new URL(configuredOrigin);
+        const isLocal = ["localhost", "127.0.0.1"].includes(url.hostname);
+        if (!(process.env.NODE_ENV === "production" && isLocal)) origin = url.origin;
+      } catch {}
+    }
     const qr = await createMaibQr({
       orderId: order.code,
       amount: Number(order.total),
       description: `Comandă Challenge Store ${order.code}`,
-      callbackUrl: `${new URL(origin).origin}/api/payments/maib/qr/callback`,
+      callbackUrl: `${origin}/api/payments/maib/qr/callback`,
     });
 
     await sql`
