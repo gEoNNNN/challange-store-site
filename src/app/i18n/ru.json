@@ -130,7 +130,9 @@
     "verifiedBadge": "Проверенная покупка",
     "helpfulBtn": "Полезно",
     "prevReview": "Предыдущий отзыв",
-    "nextReview": "Следующий отзыв"
+    "nextReview": "Следующий отзыв",
+    "googleCta": "Смотреть отзывы в Google",
+    "googleSeeAll": "Все отзывы в Google"
   },
   "aboutPage": {
     "heroLabel": "О Challenge Store",

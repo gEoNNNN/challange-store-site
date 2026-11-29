@@ -130,7 +130,9 @@
     "verifiedBadge": "Verified purchase",
     "helpfulBtn": "Helpful",
     "prevReview": "Previous review",
-    "nextReview": "Next review"
+    "nextReview": "Next review",
+    "googleCta": "See our reviews on Google",
+    "googleSeeAll": "See all reviews on Google"
   },
   "aboutPage": {
     "heroLabel": "About Challenge Store",

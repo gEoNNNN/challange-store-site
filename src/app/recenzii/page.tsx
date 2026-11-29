@@ -9,7 +9,7 @@ import {
   BsFunnel, BsChevronDown, BsChevronLeft, BsChevronRight, BsQuote,
 } from "react-icons/bs";
 import Footer from "../components/Footer";
-import { REVIEWS, PRODUCTS_LIST, Review } from "./reviewsData";
+import { REVIEWS, PRODUCTS_LIST, Review, GOOGLE_RATING, GOOGLE_REVIEW_COUNT, GOOGLE_REVIEWS_URL } from "./reviewsData";
 import { useTranslations } from "../context/LanguageContext";
 import styles from "./page.module.css";
 
@@ -156,11 +156,10 @@ export default function RecenziiPage() {
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [page, setPage]               = useState(1);
 
+  // `total` = câte recenzii afișăm pe site; pe Google sunt mai multe (vezi GOOGLE_REVIEW_COUNT).
   const total = REVIEWS.length;
-  const average = useMemo(
-    () => REVIEWS.reduce((a, r) => a + r.rating, 0) / total,
-    [total]
-  );
+  const average = GOOGLE_RATING;
+  const googleTotal = GOOGLE_REVIEW_COUNT;
 
   const breakdown = useMemo(() => {
     const counts = [0, 0, 0, 0, 0];
@@ -222,7 +221,7 @@ export default function RecenziiPage() {
           </motion.nav>
           <motion.span className={styles.headerPill}
             initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: 0.05 }}>
-            <BsStarFill size={12} /> {average.toFixed(1)} din 5 · {total} recenzii
+            <BsStarFill size={12} /> {GOOGLE_RATING.toFixed(1)} din 5 · {GOOGLE_REVIEW_COUNT} recenzii
           </motion.span>
           <motion.h1 className={styles.title}
             initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.1 }}>
@@ -232,6 +231,17 @@ export default function RecenziiPage() {
             initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.16 }}>
             {t.reviewsPage.pageSubtitle}
           </motion.p>
+
+          <motion.a
+            className={styles.googleBtn}
+            href={GOOGLE_REVIEWS_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.2 }}
+          >
+            <span className={styles.googleG}>G</span>
+            {t.reviewsPage.googleCta}
+          </motion.a>
 
           {/* Featured carousel */}
           <motion.div
@@ -255,7 +265,7 @@ export default function RecenziiPage() {
         <motion.div className={styles.statCard}
           initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }} transition={{ duration: 0.5, delay: 0.08 }}>
-          <span className={styles.statNum}><AnimatedCounter value={total} /></span>
+          <span className={styles.statNum}><AnimatedCounter value={googleTotal} /></span>
           <span className={styles.statLabel}>{t.reviewsPage.statTotal}</span>
         </motion.div>
         <motion.div className={styles.statCard}
@@ -278,8 +288,17 @@ export default function RecenziiPage() {
           <div className={styles.summaryScore}>
             <span className={styles.bigScore}>{average.toFixed(1)}</span>
             <Stars rating={Math.round(average)} size={18} />
-            <span className={styles.totalReviews}>{total} {t.reviewsPage.breadcrumbReviews}</span>
+            <span className={styles.totalReviews}>{googleTotal} {t.reviewsPage.breadcrumbReviews}</span>
           </div>
+          <a
+            className={styles.googleLink}
+            href={GOOGLE_REVIEWS_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span className={styles.googleG}>G</span>
+            {t.reviewsPage.googleSeeAll}
+          </a>
           <div className={styles.breakdown}>
             {[5, 4, 3, 2, 1].map((star) => {
               const count = breakdown[star - 1];

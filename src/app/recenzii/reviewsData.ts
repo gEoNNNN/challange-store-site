@@ -13,6 +13,13 @@ export interface Review {
   photos: string[];
 }
 
+export const GOOGLE_REVIEWS_URL =
+  "https://www.google.com/maps/place/Challenge+Store/@47.0266882,28.8277875,17z/data=!4m8!3m7!1s0x40c97d818c4b3a8d:0xec1dc02a07a0bc2f!8m2!3d47.0266846!4d28.8303624!9m1!1b1!16s%2Fg%2F11msg6mhsg?entry=ttu";
+
+/** Nota și numărul afișat în header (sursa: pagina Google Maps a magazinului). */
+export const GOOGLE_RATING = 4.7;
+export const GOOGLE_REVIEW_COUNT = 62;
+
 export const REVIEWS: Review[] = [
   { id: 1,  name: "Rife", initials: "RF", avatarColor: "#01934A", rating: 5, date: "2026-06-20", dateLabel: "acum 3 săptămâni", verified: true, product: "Challenge Store", text: "Foarte bun magazinul, asortimentul este mare si calitatea ii buna, iubim Alex Coliban", helpful: 0, photos: [] },
   { id: 2,  name: "Gheorghe Hioara", initials: "GH", avatarColor: "#FF8A3D", rating: 5, date: "2026-06-27", dateLabel: "acum 2 săptămâni", verified: true, product: "Challenge Store", text: "Magazinul Challenge Store impresionează printr-un asortiment deosebit de bogat de bomboane exotice, aduse din diferite colțuri ale lumii. Fiecare produs oferă arome unice și combinații surprinzătoare, greu de găsit în magazinele obișnuite.", helpful: 0, photos: [] },
@@ -29,7 +36,11 @@ export const REVIEWS: Review[] = [
   { id: 13, name: "Robert", initials: "RT", avatarColor: "#01934A", rating: 5, date: "2026-02-15", dateLabel: "acum 5 luni", verified: true, product: "Ceai Arizona", text: "Selecție excelentă de ceai Arizona din SUA", helpful: 1, photos: [] },
   { id: 14, name: "Andrei Rusu", initials: "AR", avatarColor: "#FF8A3D", rating: 5, date: "2026-01-20", dateLabel: "acum 6 luni", verified: true, product: "Challenge Store", text: "Dulciuri foarte gustoase", helpful: 2, photos: [] },
   { id: 15, name: "Victoria Gusarenco-Barscaia", initials: "VG", avatarColor: "#FF6FAF", rating: 5, date: "2026-01-20", dateLabel: "acum 6 luni", verified: true, product: "Challenge Store", text: "", helpful: 2, photos: [] },
-  { id: 16, name: "Carolina Pavliutschii", initials: "CP", avatarColor: "#2B2B2B", rating: 5, date: "2026-07-05", dateLabel: "acum 4 zile", verified: true, product: "Challenge Store", text: "Unele dintre chestii sunt complet nostalgice pentru mine, fiindcă am fost în SUA la 16 ani. Îmi lipsesc gustările, cerealele și dulciurile lor. Recomand cu căldură magazinul, m-am distrat de minune și abia aștept să mănânc toate gustările", helpful: 1, photos: [] },
+  { id: 16, name: "Carolina Pavliutschii", initials: "CP", avatarColor: "#2B2B2B", rating: 5, date: "2026-07-25", dateLabel: "acum 4 luni", verified: true, product: "Challenge Store", text: "Unele dintre chestii sunt complet nostalgice pentru mine, fiindcă am fost în SUA la 16 ani. Îmi lipsesc gustările, cerealele și dulciurile lor. Recomand cu căldură magazinul, m-am distrat de minune și abia aștept să mănânc toate gustările", helpful: 1, photos: [] },
+  { id: 17, name: "The Reviewer", initials: "TR", avatarColor: "#01934A", rating: 5, date: "2026-07-20", dateLabel: "acum 4 luni", verified: true, product: "Challenge Store", text: "I love this place! They sell US imported candy and Japanese candy! Such a variety of things — my only complaint is that it is a bit too overpriced.", helpful: 5, photos: [] },
+  { id: 18, name: "Cloud Lounge", initials: "CL", avatarColor: "#FF8A3D", rating: 5, date: "2026-08-20", dateLabel: "acum 3 luni", verified: true, product: "Challenge Store", text: "If you are a fan of American and Japanese products, Challenge Store is definitely worth a visit. You will find an interesting selection of products you do not find in regular stores, and the atmosphere is very pleasant. A big plus is the exterior decor — colorful and super Instagrammable, you stop to take a few pictures before even entering. Overall, a different experience than just shopping: interesting products, fun atmosphere and an eye-catching decor. Definitely a place to put on your list if you want to discover something new in Chisinau. ⭐️", helpful: 7, photos: [] },
+  { id: 19, name: "Amir Taha Shg", initials: "AT", avatarColor: "#FF6FAF", rating: 5, date: "2026-06-25", dateLabel: "acum 5 luni", verified: true, product: "Challenge Store", text: "The food was awesome, very well packaged, and deliciously good", helpful: 2, photos: [] },
+  { id: 20, name: "Florin Vlad", initials: "FV", avatarColor: "#2B2B2B", rating: 5, date: "2026-06-25", dateLabel: "acum 5 luni", verified: true, product: "Challenge Store", text: "Wide variety of rare products", helpful: 2, photos: [] },
 ];
 
 export const PRODUCTS_LIST = Array.from(new Set(REVIEWS.map((r) => r.product))).sort();

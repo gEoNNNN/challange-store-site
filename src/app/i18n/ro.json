@@ -130,7 +130,9 @@
     "verifiedBadge": "Achiziție verificată",
     "helpfulBtn": "Util",
     "prevReview": "Recenzia anterioară",
-    "nextReview": "Recenzia următoare"
+    "nextReview": "Recenzia următoare",
+    "googleCta": "Vezi recenziile pe Google",
+    "googleSeeAll": "Vezi toate recenziile pe Google"
   },
   "aboutPage": {
     "heroLabel": "Despre Challenge Store",
