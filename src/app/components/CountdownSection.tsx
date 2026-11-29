@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useTranslations } from "../context/LanguageContext";
 import styles from "./CountdownSection.module.css";
 
-const TARGET = new Date("2026-08-01T00:00:00");
+const TARGET = new Date("2026-12-25T00:00:00");
 
 function getTimeLeft() {
   const diff = TARGET.getTime() - Date.now();
@@ -22,13 +22,13 @@ function pad(n: number) {
 }
 
 const UNITS = [
-  { key: "days",    color: "#FF6FAF", emoji: "\uD83C\uDF6D" },
-  { key: "hours",   color: "#FF8A3D", emoji: "\uD83C\uDF6B" },
-  { key: "minutes", color: "#01934A", emoji: "\uD83C\uDF6C" },
-  { key: "seconds", color: "#8B5CF6", emoji: "\uD83C\uDF88" },
+  { key: "days",    color: "#D93636", emoji: "\uD83C\uDF84" }, // 🎄
+  { key: "hours",   color: "#01934A", emoji: "\uD83D\uDD14" }, // 🔔
+  { key: "minutes", color: "#E0A800", emoji: "\uD83C\uDF81" }, // 🎁
+  { key: "seconds", color: "#3D9BE9", emoji: "\u2744\uFE0F" }, // ❄️
 ] as const;
 
-const FLOATERS = ["\uD83C\uDF6D", "\uD83C\uDF6C", "\uD83C\uDF88", "\uD83C\uDF89", "\uD83C\uDF6B", "\uD83E\uDDC1", "\uD83C\uDF6A", "\u2B50", "\uD83C\uDF7C", "\uD83C\uDF88", "\uD83C\uDF6D", "\uD83C\uDF89"];
+const FLOATERS = ["\uD83C\uDF84", "\u2744\uFE0F", "\uD83C\uDF81", "\uD83D\uDD14", "\u2B50", "\u2603\uFE0F", "\uD83C\uDF6A", "\uD83D\uDD6F\uFE0F", "\uD83E\uDDE6", "\uD83E\uDD8C", "\uD83C\uDF84", "\u2744\uFE0F"];
 
 export default function CountdownSection() {
   const t = useTranslations();
@@ -79,7 +79,7 @@ export default function CountdownSection() {
           viewport={{ once: true, amount: 0.3 }}
           transition={{ duration: 0.5, type: "spring", bounce: 0.5 }}
         >
-          <span className={styles.badgeCake}>🎂</span> {t.countdown.badge}
+          <span className={styles.badgeCake}>🎄</span> {t.countdown.badge}
         </motion.div>
 
         <motion.h2

@@ -6,8 +6,15 @@ import Footer from "./components/Footer";
 import DiscountBanner from "./components/DiscountBanner";
 import CountdownSection from "./components/CountdownSection";
 import HeroSection from "./components/HeroSection";
+import { getHomeProducts } from "../lib/homeProducts";
 
-export default function Home() {
+// Produsele sunt preluate server-side (apar direct în HTML). Revalidare la 60s,
+// ca stocul/prețurile să fie proaspete fără să reîncărcăm pagina la fiecare vizită.
+export const revalidate = 60;
+
+export default async function Home() {
+  const initialProducts = await getHomeProducts();
+
   return (
     <div className={styles.page}>
       <div className={styles.bgBlobs} aria-hidden="true">
@@ -21,7 +28,7 @@ export default function Home() {
         <HeroSection />
       </div>
 
-      <ProductsSection />
+      <ProductsSection initial={initialProducts} />
       <CountdownSection />
       <PartnersSection />
       <ExploreSection />

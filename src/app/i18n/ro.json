@@ -7,7 +7,6 @@
     "login": "Log in",
     "order": "Comandă"
   },
-
   "hero": {
     "titleLine1": "Descoperă",
     "titleLine2": "Gusturile",
@@ -16,7 +15,6 @@
     "ctaBuy": "Cumpără acum",
     "ctaView": "Vezi produsele"
   },
-
   "productsSection": {
     "label": "Colecția noastră",
     "title": "Produse",
@@ -28,18 +26,16 @@
     "prevAriaLabel": "Înapoi",
     "nextAriaLabel": "Înainte"
   },
-
   "countdown": {
-    "badge": "Petrecere de 1 an!",
-    "title": "Challenge Store împlinește",
-    "titleAccent": "1 An!",
-    "sub": "Pe 1 August 2026 facem o mare petrecere cu surprize, dulciuri și cadouri! Numărăm împreună 🎉",
+    "badge": "Crăciunul e aproape!",
+    "title": "Numărăm până la",
+    "titleAccent": "Crăciun!",
+    "sub": "Pe 25 decembrie sărbătorim cu reduceri de Crăciun, cadouri și dulciuri pentru toată familia. Numărăm invers împreună 🎄",
     "days": "Zile",
     "hours": "Ore",
     "minutes": "Minute",
     "seconds": "Secunde"
   },
-
   "partners": {
     "label": "Colaborăm cu cele mai mari branduri",
     "title": "Branduri",
@@ -50,7 +46,6 @@
     "statProducts": "Produse disponibile",
     "statYears": "Ani pe piață"
   },
-
   "explore": {
     "sectionTitle": "Explorează produsele noastre!",
     "cardUs": "PRODUSE AMERICANE",
@@ -59,7 +54,6 @@
     "cardKr": "KOREA EXPRESS",
     "cardCn": "DULCIURI DIN CHINA"
   },
-
   "footer": {
     "brandDesc": "Aducem în Moldova cele mai îndrăgite dulciuri și băuturi internaționale — direct de la distribuitori autorizați.",
     "colProducts": "Produse",
@@ -80,9 +74,9 @@
     "address": "Chișinău, Republica Moldova",
     "deliveryBadge": "Livrare rapidă în aria Chișinăului",
     "copyright": "Toate drepturile rezervate.",
-    "madeWith": "Făcut cu ❤️ în Moldova"
+    "madeWith": "Făcut cu ❤️ în Moldova",
+    "storesLabel": "Magazinele noastre"
   },
-
   "productsPage": {
     "breadcrumbHome": "Acasă",
     "breadcrumbProducts": "Produse",
@@ -109,7 +103,6 @@
     "inStock": "În stoc",
     "outOfStock": "Indisponibil"
   },
-
   "reviewsPage": {
     "breadcrumbHome": "Acasă",
     "breadcrumbReviews": "Recenzii",
@@ -136,7 +129,6 @@
     "prevReview": "Recenzia anterioară",
     "nextReview": "Recenzia următoare"
   },
-
   "aboutPage": {
     "heroLabel": "Despre Challenge Store",
     "heroTitle": "Aducem",

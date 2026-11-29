@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { staggerContainer, staggerItem } from "./AnimateIn";
 import { BsInstagram, BsFacebook, BsTiktok, BsEnvelope, BsTelephone, BsGeoAlt } from "react-icons/bs";
 import { useTranslations } from "../context/LanguageContext";
-import { COMPANY, SITE_NAME } from "../../lib/site";
+import { COMPANY, SITE_NAME, SOCIALS, STORES } from "../../lib/site";
 import PaymentLogos from "./PaymentLogos";
 import styles from "./Footer.module.css";
 
@@ -32,13 +32,13 @@ export default function Footer() {
           />
           <p className={styles.brandDesc}>{t.footer.brandDesc}</p>
           <div className={styles.socials}>
-            <a href="#" aria-label="Instagram" className={styles.socialLink}>
+            <a href={SOCIALS.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className={styles.socialLink}>
               <BsInstagram size={18} />
             </a>
-            <a href="#" aria-label="Facebook" className={styles.socialLink}>
+            <a href={SOCIALS.facebook} target="_blank" rel="noopener noreferrer" aria-label="Facebook" className={styles.socialLink}>
               <BsFacebook size={18} />
             </a>
-            <a href="#" aria-label="TikTok" className={styles.socialLink}>
+            <a href={SOCIALS.tiktok} target="_blank" rel="noopener noreferrer" aria-label="TikTok" className={styles.socialLink}>
               <BsTiktok size={18} />
             </a>
           </div>
@@ -92,6 +92,26 @@ export default function Footer() {
             <span>🚚</span>
             <span>{t.footer.deliveryBadge}</span>
           </div>
+
+          <p className={styles.storesLabel}>{t.footer.storesLabel}</p>
+          <ul className={styles.contactList}>
+            {STORES.map((store) => (
+              <li key={store.address}>
+                <BsGeoAlt size={15} className={styles.contactIcon} />
+                <span>
+                  <strong className={styles.storeName}>{store.name}</strong>
+                  <br />
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(store.address)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {store.address}
+                  </a>
+                </span>
+              </li>
+            ))}
+          </ul>
         </motion.div>
 
       </motion.div>

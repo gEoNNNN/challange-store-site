@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import AnimateIn, { staggerContainer, staggerItem } from "./AnimateIn";
 import { useTranslations } from "../context/LanguageContext";
@@ -55,6 +56,7 @@ export default function ExploreSection() {
               style={{ objectFit: "contain", objectPosition: "bottom right" }}
             />
           </div>
+          <Link href="/produse" className={styles.cardHit} aria-label={t.explore.cardUs} />
         </motion.div>
 
         {/* 2×2 small cards */}
@@ -88,6 +90,7 @@ export default function ExploreSection() {
                   style={{ objectFit: "contain", objectPosition: "bottom right" }}
                 />
               </div>
+              <Link href="/produse" className={styles.cardHit} aria-label={CARD_TITLES[c.id]} />
             </motion.div>
           ))}
         </motion.div>

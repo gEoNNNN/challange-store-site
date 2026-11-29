@@ -146,6 +146,14 @@
   color: #1a1a1a;
 }
 
+/* Link peste tot cardul: tot cardul duce la /produse */
+.cardHit {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: inherit;
+}
+
 /* ── Responsive ── */
 @media (max-width: 900px) {
   .section { padding: 48px 5vw 60px; }

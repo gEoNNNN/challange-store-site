@@ -8,6 +8,7 @@ import { BsChevronLeft, BsChevronRight } from "react-icons/bs";
 import { useCart } from "../context/CartContext";
 import { useTranslations } from "../context/LanguageContext";
 import { Product } from "../produse/productsData";
+import type { HomeProducts } from "../../lib/homeProducts";
 import styles from "./ProductsSection.module.css";
 
 const TABS = ["Top Vânzări", "Noutăți", "Exclusive"] as const;
@@ -22,12 +23,21 @@ const EMPTY_PRODUCTS: Record<Tab, Product[]> = {
 const VISIBLE = 5;
 const AUTO_INTERVAL = 3500;
 
-export default function ProductsSection() {
+export default function ProductsSection({ initial }: { initial?: HomeProducts }) {
   const t = useTranslations();
   const { addToCart } = useCart();
   const [activeTab, setActiveTab] = useState<Tab>("Top Vânzări");
-  const [productsByTab, setProductsByTab] = useState<Record<Tab, Product[]>>(EMPTY_PRODUCTS);
+  const [productsByTab, setProductsByTab] = useState<Record<Tab, Product[]>>(() =>
+    initial && initial.top.length > 0
+      ? {
+          "Top Vânzări": initial.top,
+          "Noutăți": initial.news.length > 0 ? initial.news : initial.top,
+          "Exclusive": initial.exclusive,
+        }
+      : EMPTY_PRODUCTS
+  );
   const [index, setIndex] = useState(0);
+  const hasInitialData = Boolean(initial && initial.top.length > 0);
 
   const TAB_LABELS: Record<Tab, string> = {
     "Top Vânzări": t.productsSection.tabTopSales,
@@ -47,6 +57,8 @@ export default function ProductsSection() {
   };
 
   useEffect(() => {
+    // Serverul a trimis deja produsele: nu mai e nevoie de fetch la montare.
+    if (hasInitialData) return;
     const controller = new AbortController();
     const requests = [
       "/api/products?limit=16&sort=featured",
@@ -68,7 +80,7 @@ export default function ProductsSection() {
       });
 
     return () => controller.abort();
-  }, []);
+  }, [hasInitialData]);
 
   useEffect(() => {
     const timer = setInterval(next, AUTO_INTERVAL);

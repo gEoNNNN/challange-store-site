@@ -7,7 +7,6 @@
     "login": "Log in",
     "order": "Order"
   },
-
   "hero": {
     "titleLine1": "Discover",
     "titleLine2": "International",
@@ -16,7 +15,6 @@
     "ctaBuy": "Buy now",
     "ctaView": "View products"
   },
-
   "productsSection": {
     "label": "Our collection",
     "title": "Selected",
@@ -28,18 +26,16 @@
     "prevAriaLabel": "Previous",
     "nextAriaLabel": "Next"
   },
-
   "countdown": {
-    "badge": "1 Year Party!",
-    "title": "Challenge Store turns",
-    "titleAccent": "1 Year!",
-    "sub": "On August 1, 2026 we're having a big party with surprises, sweets and gifts! Let's count together 🎉",
+    "badge": "Christmas is coming!",
+    "title": "Counting down to",
+    "titleAccent": "Christmas!",
+    "sub": "On December 25 we celebrate with Christmas deals, gifts and sweets for the whole family. Let's count down together 🎄",
     "days": "Days",
     "hours": "Hours",
     "minutes": "Minutes",
     "seconds": "Seconds"
   },
-
   "partners": {
     "label": "We collaborate with the biggest brands",
     "title": "Partner",
@@ -50,7 +46,6 @@
     "statProducts": "Available products",
     "statYears": "Years on market"
   },
-
   "explore": {
     "sectionTitle": "Explore our products!",
     "cardUs": "AMERICAN PRODUCTS",
@@ -59,7 +54,6 @@
     "cardKr": "KOREA EXPRESS",
     "cardCn": "SWEETS FROM CHINA"
   },
-
   "footer": {
     "brandDesc": "We bring to Moldova the most beloved international sweets and drinks — directly from authorized distributors.",
     "colProducts": "Products",
@@ -80,9 +74,9 @@
     "address": "Chișinău, Republic of Moldova",
     "deliveryBadge": "Fast delivery in the Chișinău area",
     "copyright": "All rights reserved.",
-    "madeWith": "Made with ❤️ in Moldova"
+    "madeWith": "Made with ❤️ in Moldova",
+    "storesLabel": "Our stores"
   },
-
   "productsPage": {
     "breadcrumbHome": "Home",
     "breadcrumbProducts": "Products",
@@ -109,7 +103,6 @@
     "inStock": "In stock",
     "outOfStock": "Unavailable"
   },
-
   "reviewsPage": {
     "breadcrumbHome": "Home",
     "breadcrumbReviews": "Reviews",
@@ -136,7 +129,6 @@
     "prevReview": "Previous review",
     "nextReview": "Next review"
   },
-
   "aboutPage": {
     "heroLabel": "About Challenge Store",
     "heroTitle": "We bring",
