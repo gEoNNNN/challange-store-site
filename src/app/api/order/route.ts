@@ -130,7 +130,10 @@ function normalizeMaibPhone(phone: string) {
 }
 
 function getPublicOrigin(req: NextRequest) {
-  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim() || process.env.NEXT_PUBLIC_BACKEND_URL?.trim();
+  const configured =
+    process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
+    process.env.NEXT_SITE_URL?.trim() ||
+    process.env.NEXT_PUBLIC_BACKEND_URL?.trim();
   const requestOrigin = req.nextUrl.origin;
   if (!configured) return requestOrigin;
   try {

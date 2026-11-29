@@ -1,5 +1,8 @@
+// Acceptă și `NEXT_SITE_URL` (fără prefix PUBLIC), ca să funcționeze indiferent cum e numită în Vercel.
 export const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://challengestore.md";
+  process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
+  process.env.NEXT_SITE_URL?.trim() ||
+  "https://challengestore.md";
 
 export const SITE_NAME = "Challenge Store";
 

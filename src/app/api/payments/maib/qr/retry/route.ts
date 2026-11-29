@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const configuredOrigin = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+    const configuredOrigin = process.env.NEXT_PUBLIC_SITE_URL?.trim() || process.env.NEXT_SITE_URL?.trim();
     let origin = req.nextUrl.origin;
     if (configuredOrigin) {
       try {
