@@ -45,7 +45,7 @@ export default function DesprePage() {
       <div className={styles.heroSection}>
         <video
           className={styles.heroVideo}
-          src="/img/vid1.mp4"
+          src="/img/magazin-hero.mp4"
           autoPlay
           muted
           loop
@@ -91,7 +91,7 @@ export default function DesprePage() {
         </div>
         <div className={styles.stat}>
           <BsStars size={24} className={styles.statIcon} />
-          <span className={styles.statNum}>4.9</span>
+          <span className={styles.statNum}>4.7</span>
           <span className={styles.statLabel}>{t.aboutPage.statRating}</span>
         </div>
         </section>
@@ -103,7 +103,7 @@ export default function DesprePage() {
           <div className={styles.storyImgAura} aria-hidden="true" />
           <video
             className={styles.storyVideoEl}
-            src="/img/vid.mp4"
+            src="/img/magazin-story.mp4"
             autoPlay
             muted
             loop
@@ -128,36 +128,36 @@ export default function DesprePage() {
         <div className={styles.locationsHead}>
           <span className={styles.sectionLabel}>Magazinele Noastre</span>
           <h2 className={styles.sectionTitle}>Vino să ne vizitezi</h2>
-          <p className={styles.locationsSub}>Avem 3 filiale în Chișinău, gata să te servească cu cele mai bune produse</p>
+          <p className={styles.locationsSub}>Avem 3 magazine — două în Chișinău și unul în Bălți, gata să te servească cu cele mai bune produse</p>
         </div>
         <div className={styles.locationsGrid}>
           <div className={styles.locationCard}>
             <div className={styles.locationImg}>
-              <Image src="/img/photo1.jpg" alt="Filiala 1" fill style={{ objectFit: 'cover' }} />
+              <Image src="/img/magazin-centru.jpg" alt="Challenge Store Centru" fill sizes="(max-width: 900px) 100vw, 33vw" style={{ objectFit: 'cover' }} />
             </div>
             <div className={styles.locationInfo}>
-              <h3 className={styles.locationName}>Filiala Centru</h3>
-              <p className={styles.locationAddress}>Str. Ștefan cel Mare 123, Chișinău</p>
+              <h3 className={styles.locationName}>Challenge Store — Centru</h3>
+              <p className={styles.locationAddress}>Stradela Teatrului 3, Chișinău</p>
               <p className={styles.locationHours}>Luni-Duminică: 08:00 - 22:00</p>
             </div>
           </div>
           <div className={styles.locationCard}>
             <div className={styles.locationImg}>
-              <Image src="/img/photo2.jpg" alt="Filiala 2" fill style={{ objectFit: 'cover' }} />
+              <Image src="/img/magazin-portmall.jpg" alt="Challenge Store Port Mall" fill sizes="(max-width: 900px) 100vw, 33vw" style={{ objectFit: 'cover' }} />
             </div>
             <div className={styles.locationInfo}>
-              <h3 className={styles.locationName}>Filiala Balti</h3>
-              <p className={styles.locationAddress}>Bd. Dacia 45, Chișinău</p>
+              <h3 className={styles.locationName}>Challenge Store — Port Mall (et. 4)</h3>
+              <p className={styles.locationAddress}>Strada Mihai Sadoveanu 42/6, MD-2075, Chișinău</p>
               <p className={styles.locationHours}>Luni-Duminică: 08:00 - 22:00</p>
             </div>
           </div>
           <div className={styles.locationCard}>
             <div className={styles.locationImg}>
-              <Image src="/img/photo3.jpg" alt="Filiala 3" fill style={{ objectFit: 'cover' }} />
+              <Image src="/img/magazin-balti.jpg" alt="Challenge Store Evi Mall Bălți" fill sizes="(max-width: 900px) 100vw, 33vw" style={{ objectFit: 'cover' }} />
             </div>
             <div className={styles.locationInfo}>
-              <h3 className={styles.locationName}>Filiala Rîșcani</h3>
-              <p className={styles.locationAddress}>Str. Kiev 8, Chișinău</p>
+              <h3 className={styles.locationName}>Challenge Store — Evi Mall Bălți</h3>
+              <p className={styles.locationAddress}>str. Nicolae Iorga 1, Bălți</p>
               <p className={styles.locationHours}>Luni-Duminică: 08:00 - 22:00</p>
             </div>
           </div>
