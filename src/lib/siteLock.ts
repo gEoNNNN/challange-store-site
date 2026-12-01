@@ -18,9 +18,10 @@ export function isSiteLocked(): boolean {
 }
 
 /**
- * Comenzile sunt active. Pentru o oprire temporară, schimbă valoarea în `false`
- * (nu depinde de variabile de mediu, ca să nu rămână blocat din greșeală).
+ * Comenzile sunt OPRITE implicit. Se deschid cu `ORDERS_ENABLED=true` în environment
+ * (Vercel) — citită la runtime, deci nu e nevoie de modificări de cod.
+ * Catalogul rămâne vizibil; doar plasarea comenzilor este blocată.
  */
 export function ordersEnabled(): boolean {
-  return true;
+  return process.env.ORDERS_ENABLED?.trim().toLowerCase() === "true";
 }

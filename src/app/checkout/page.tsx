@@ -15,8 +15,7 @@ import { ordersEnabled } from "../../lib/siteLock";
 import PaymentLogos from "../components/PaymentLogos";
 import styles from "./page.module.css";
 
-// Next staticly replaces the NEXT_PUBLIC_ env at build time, so this is safe client-side.
-const ORDERS_OPEN = ordersEnabled();
+// Starea comenzilor vine de la server, la runtime (vezi /api/orders/status).
 
 interface FormData {
   name: string;
@@ -57,6 +56,17 @@ export default function CheckoutPage() {
   const [orderNum] = useState(() => Math.floor(10000 + Math.random() * 90000));
   const [orderCode, setOrderCode] = useState<string | null>(null);
 
+  // Comenzile pot fi oprite din environment (ORDERS_ENABLED), fără rebuild.
+  const [ordersOpen, setOrdersOpen] = useState(ordersEnabled());
+  useEffect(() => {
+    fetch("/api/orders/status", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { enabled?: boolean } | null) => {
+        if (typeof data?.enabled === "boolean") setOrdersOpen(data.enabled);
+      })
+      .catch(() => undefined);
+  }, []);
+
   const SHIPPING = totalPrice >= 500 ? 0 : 50;
   const TOTAL = totalPrice + SHIPPING;
 
@@ -75,7 +85,7 @@ export default function CheckoutPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!ORDERS_OPEN) return;
+    if (!ordersOpen) return;
     setSubmitError("");
     if (!validate()) return;
     if (!termsAccepted) {
@@ -612,14 +622,14 @@ export default function CheckoutPage() {
             </label>
             {termsError && <span className={styles.error} role="alert">{termsError}</span>}
 
-            {!ORDERS_OPEN && (
+            {!ordersOpen && (
               <div className={styles.submitError} role="alert">
                 Comenzile sunt temporar suspendate — catalogul poate fi răsfoit, dar plasarea comenzilor va fi activată în curând.
               </div>
             )}
             {submitError && <div className={styles.submitError} role="alert">{submitError}</div>}
 
-            <button type="submit" className={styles.submitBtn} disabled={submitting || !ORDERS_OPEN}>
+            <button type="submit" className={styles.submitBtn} disabled={submitting || !ordersOpen}>
               {paymentMethod === "maib" ? <BsCreditCard2Front size={18} /> : <BsCheckCircleFill size={17} />}
               {submitting
                 ? paymentMethod === "maib" ? "Se deschide plata securizată…" : "Se generează codul QR…"
