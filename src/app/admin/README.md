@@ -2,8 +2,13 @@
 
 ## Ce este
 
-`/admin/products` — listă toate produsele (căutare, grid/list) și permite **schimbarea imaginii**
-fiecărui produs cu una găsită pe net.
+`/admin/products` — listează **doar produsele cu stoc** (`depot_stock > 0`, adică exact cele
+vizibile pe site; câte produse: câutare, grid/list). Permite **schimbarea imaginii** fiecărui produs
+cu una găsită pe net și **scoaterea din stoc**.
+
+Butonul **„Scoate din stoc”** (`POST /api/admin/product-stock`) scrie `depot_stock = 0` direct în DB:
+produsul dispare imediat de pe site și din listă. Nu există un flag de override — următorul sync
+scrie stocul real din ERP, deci produsul reapare singur pe site cu cantitatea nouă (ex. 4 buc).
 
 Fluxul butonului „Schimbă imaginea”:
 

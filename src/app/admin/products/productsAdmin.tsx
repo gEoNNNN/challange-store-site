@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import {
-  BsBoxSeam, BsCheckCircleFill, BsGrid3X3Gap, BsImage, BsListUl, BsSearch, BsX,
+  BsBoxSeam, BsCheckCircleFill, BsGrid3X3Gap, BsImage, BsListUl, BsSearch, BsSlashCircle, BsX,
 } from "react-icons/bs";
 import styles from "../admin.module.css";
 
@@ -56,6 +56,7 @@ export default function AdminProducts() {
   const [images, setImages] = useState<SearchImage[]>([]);
   const [searching, setSearching] = useState(false);
   const [savingUid, setSavingUid] = useState<string | null>(null);
+  const [stockUid, setStockUid] = useState<string | null>(null);
   const [toast, setToast] = useState<{ text: string; ok: boolean } | null>(null);
 
   useEffect(() => {
@@ -173,6 +174,34 @@ export default function AdminProducts() {
     }
   }
 
+  async function zeroStock(product: AdminProduct) {
+    if (!window.confirm(`Scoți „${product.name}” din stoc? Dispărea de pe site până când sync-ul aduce stocul real din ERP.`)) return;
+    setStockUid(product.uid);
+    try {
+      const response = await fetch("/api/admin/product-stock", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders(token) },
+        body: JSON.stringify({ uid: product.uid }),
+      });
+      if (response.status === 401) { setAuthorized(false); return; }
+      const data = await response.json();
+      if (!response.ok || !data.ok) {
+        setToast({ text: data.error ?? "Actualizarea stocului a eșuat.", ok: false });
+        return;
+      }
+      setItems((prev) => prev.filter((item) => item.uid !== product.uid));
+      if (activeUid === product.uid) setActiveUid(null);
+      setToast({ text: `„${product.name}” a fost scos din stoc.`, ok: true });
+      // Reîncărcăm de la început: serverul filtrează după stoc, deci offset-ul vechi
+      // ar sări peste un produs la următorul „Încarcă mai multe”.
+      await loadProducts(0, true);
+    } catch {
+      setToast({ text: "Actualizarea stocului a eșuat.", ok: false });
+    } finally {
+      setStockUid(null);
+    }
+  }
+
   if (authorized === null) {
     return <div className={styles.loading}>Se verifică accesul…</div>;
   }
@@ -207,7 +236,7 @@ export default function AdminProducts() {
           <BsBoxSeam size={22} /> Produse
         </h1>
         <div className={styles.headerRight}>
-          <span className={styles.total}>{total} produse</span>
+          <span className={styles.total}>{total} produse cu stoc</span>
           <button className={styles.logout} onClick={logout}>Ieșire</button>
         </div>
       </header>
@@ -271,6 +300,10 @@ export default function AdminProducts() {
                 <button className={styles.replaceBtn} onClick={() => searchImages(product)} disabled={searching && activeUid === product.uid}>
                   <BsImage size={15} />
                   {activeUid === product.uid && searching ? "Se caută…" : "Schimbă imaginea"}
+                </button>
+                <button className={styles.replaceBtn} onClick={() => zeroStock(product)} disabled={stockUid === product.uid}>
+                  <BsSlashCircle size={15} />
+                  {stockUid === product.uid ? "Se actualizează…" : "Scoate din stoc"}
                 </button>
               </div>
 

@@ -19,7 +19,7 @@ type AdminRow = {
   total: number;
 };
 
-/** Lista produselor pentru panoul de admin (cu stoc, inclusiv cele epuizate). */
+/** Lista produselor pentru panoul de admin — doar cele cu stoc pe site (depot_stock > 0). */
 export async function GET(req: NextRequest) {
   if (!isAdminSessionValid(req)) {
     return NextResponse.json({ error: "Neautentificat." }, { status: 401 });
@@ -31,11 +31,12 @@ export async function GET(req: NextRequest) {
     const offset = Math.max(Number(req.nextUrl.searchParams.get("offset")) || 0, 0);
 
     const values: unknown[] = [];
-    let where = "";
+    const conditions = ["depot_stock > 0"];
     if (search) {
       values.push(`%${search}%`);
-      where = `WHERE (name ILIKE $1 OR COALESCE(source_name, '') ILIKE $1 OR COALESCE(brand, '') ILIKE $1)`;
+      conditions.push(`(name ILIKE $1 OR COALESCE(source_name, '') ILIKE $1 OR COALESCE(brand, '') ILIKE $1)`);
     }
+    const where = `WHERE ${conditions.join(" AND ")}`;
 
     // O singură interogare: COUNT(*) OVER () dă totalul, fără un al doilea round-trip.
     const rows = (await sql.query(
