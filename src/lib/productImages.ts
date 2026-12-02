@@ -68,7 +68,8 @@ function cleanText(value: unknown): string {
 
 /**
  * Descriere scurtă de produs, căutată pe net: preferă knowledge panel-ul Google
- * (text curat, de tip enciclopedic), apoi răspunsul direct, apoi primul rezultat.
+ * (text curat, de tip enciclopedic), apoi răspunsul direct, apoi rezultatele organice.
+ * Se ignoră textele de magazin („Buy … at …”, prețuri, coș) — nu vrem să promovăm alt retailer.
  */
 export async function searchProductDescription(query: string): Promise<string | null> {
   const data = await serper("search", { q: query, gl: "md", hl: "ro", num: 5 });
@@ -82,10 +83,11 @@ export async function searchProductDescription(query: string): Promise<string | 
   if (answer?.answer) candidates.push(answer.answer);
   candidates.push(...organic.map((item) => item.snippet ?? ""));
 
+  const listingJunk = /\b(buy|cumpără|add to (cart|basket)|shop now|order online|free delivery|in stock|out of stock|price|preț|lei|£|\$|€)\b/i;
   for (const candidate of candidates.map(cleanText)) {
-    if (candidate.length >= 60 && !/cookie|acceptă toate|accept all/i.test(candidate)) {
-      return candidate.slice(0, 600);
-    }
+    if (candidate.length < 60 || listingJunk.test(candidate)) continue;
+    if (/cookie|acceptă toate|accept all/i.test(candidate)) continue;
+    return candidate.slice(0, 600);
   }
   return null;
 }

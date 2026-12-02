@@ -164,6 +164,10 @@ async function runSync() {
                 -- Produs scos manual din stoc: cât timp ERP-ul raportează aceeași
                 -- cantitate ca la momentul scoaterii, rămâne 0 (ascuns pe site).
                 -- Când cantitatea se schimbă (ex. 10 → 4), apare cu valoarea nouă.
+                -- ATENȚIE: referința se compară cu numărul calculat mai sus. Dacă se
+                -- schimbă regula de stoc (alt depozit, altă sursă), produsele ascunse
+                -- manual trebuie reancorate (stock_hidden_baseline = noua valoare),
+                -- altfel sync-ul le face din nou vizibile.
                 depot_stock     = CASE
                   WHEN products.stock_hidden_baseline IS NULL THEN EXCLUDED.depot_stock
                   WHEN EXCLUDED.depot_stock = products.stock_hidden_baseline THEN 0
