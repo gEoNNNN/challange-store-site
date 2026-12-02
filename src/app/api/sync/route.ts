@@ -17,8 +17,9 @@ export const maxDuration = 60;
 const SE_URL = "https://eservicii.md/WebExportService/1025600025386/json";
 const AUTH = "Basic " + Buffer.from("CGCAPITAL:1;7\\/6#Gv&").toString("base64");
 const ROOT_GROUP = "00000000-0000-0000-0000-000000000000";
+const CENTER_DEPOT_UID = "1c92062a-d133-456e-966b-c89871e54b10";
 
-const CHUNK_SIZE = 700;
+const CHUNK_SIZE = 200;
 const CACHE_TTL_MS = 30 * 60 * 1000; // 30 minute
 
 interface SEProduct {
@@ -33,6 +34,11 @@ interface SEProduct {
   UnitName: string;
   Barcodes: string[] | null;
   Images?: { Image1?: boolean } | null;
+}
+
+interface RemainEntry {
+  Count: number;
+  StockUid: string;
 }
 
 export async function GET(req: NextRequest) {
@@ -130,9 +136,8 @@ async function runSync() {
     const isLastChunk = pos + slice.length >= inStockCount;
     console.log(`[sync] Procesez ${slice.length} produse de la poziția ${pos}`);
 
-    // UPSERT (batching paralel). Stocul vine din `Remain` = total pe toate depozitele:
-    // varianta veche lua doar depozitul central și ascundea ~600 produse care aveau marfă
-    // în magazine, deși ERP-ul le raporta pe stoc.
+    // UPSERT (batching paralel). Stocul = doar depozitul central (cum era înainte);
+    // marfa din magazine nu se vinde online.
     const BATCH = 25;
     let upserted = 0;
     let failed = 0;
@@ -143,7 +148,16 @@ async function runSync() {
       await Promise.all(
         batch.map(async (p) => {
           try {
-            const depotStock = Number(p.Remain) > 0 ? Number(p.Remain) : 0;
+            const r = await fetch(
+              `${SE_URL}/GetAssortimentTotalRemains?aslUid=${p.Uid}`,
+              { headers: { Authorization: AUTH } }
+            );
+            if (!r.ok) { failed++; return; }
+            const d = await r.json();
+            const centru = (d.Remains ?? []).find(
+              (x: RemainEntry) => x.StockUid === CENTER_DEPOT_UID
+            );
+            const depotStock = centru && centru.Count > 0 ? centru.Count : 0;
             const media = MEDIA[p.Uid];
             const sourceName = p.Name.trim();
             const normalizedName = normalizeProductName(sourceName);
@@ -161,23 +175,14 @@ async function runSync() {
                 code            = EXCLUDED.code,
                 price           = EXCLUDED.price,
                 promotion_price = EXCLUDED.promotion_price,
-                -- Produs scos manual din stoc: cât timp ERP-ul raportează aceeași
-                -- cantitate ca la momentul scoaterii, rămâne 0 (ascuns pe site).
-                -- Când cantitatea se schimbă (ex. 10 → 4), apare cu valoarea nouă.
-                -- ATENȚIE: referința se compară cu numărul calculat mai sus. Dacă se
-                -- schimbă regula de stoc (alt depozit, altă sursă), produsele ascunse
-                -- manual trebuie reancorate (stock_hidden_baseline = noua valoare),
-                -- altfel sync-ul le face din nou vizibile.
-                depot_stock     = CASE
+                -- Produs scos manual din stoc: sync-ul NU îl readuce niciodată.
+                -- Rămâne 0 (ascuns pe site) până îl readuci tu din panou („Readu pe site"),
+                -- ca marfa nouă sau o simplă vânzare să nu strice munca angajaților.
+                -- ATENȚIE: dacă se schimbă regula de stoc (alt depozit, altă sursă),
+                -- produsele ascunse nu sunt afectate — referința rămâne pentru „Readu pe site".
+                depot_stock = CASE
                   WHEN products.stock_hidden_baseline IS NULL THEN EXCLUDED.depot_stock
-                  WHEN EXCLUDED.depot_stock = products.stock_hidden_baseline THEN 0
-                  ELSE EXCLUDED.depot_stock
-                END,
-                stock_hidden_baseline = CASE
-                  WHEN products.stock_hidden_baseline IS NOT NULL
-                   AND EXCLUDED.depot_stock = products.stock_hidden_baseline
-                  THEN products.stock_hidden_baseline
-                  ELSE NULL
+                  ELSE 0
                 END,
                 brand           = EXCLUDED.brand,
                 category        = EXCLUDED.category,

@@ -178,7 +178,7 @@ export default function AdminProducts() {
   }
 
   async function changeStock(product: AdminProduct, action: "hide" | "show") {
-    if (action === "hide" && !window.confirm(`Scoți „${product.name}” din stoc? Rămâne ascuns pe site până când cantitatea din ERP se schimbă.`)) return;
+    if (action === "hide" && !window.confirm(`Scoți „${product.name}” din stoc? Rămâne ascuns pe site până îl readuci tu din „Ascunse”.`)) return;
     setStockUid(product.uid);
     try {
       const response = await fetch("/api/admin/product-stock", {

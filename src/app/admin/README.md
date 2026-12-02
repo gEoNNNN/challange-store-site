@@ -16,9 +16,9 @@ sub pragul de 35 MDL. Un produs cu 0 în ERP nu poate fi readus (răspunde 409) 
 sync-ul aduce stoc.
 
 Butonul **„Scoate din stoc"** (`action: "hide"`, implicit) scrie `depot_stock = 0` și salvează în
-`stock_hidden_baseline` cantitatea pe care o raporta ERP-ul în acel moment. Sync-ul respectă această
-referință: cât timp ERP-ul raportează **aceeași** cantitate, produsul rămâne 0 și ascuns de pe site;
-când cantitatea se schimbă (ex. 10 → 4), produsul reapare cu valoarea nouă.
+`stock_hidden_baseline` cantitatea pe care o avea produsul în depozitul central. Sync-ul **nu mai
+readuce** produsele ascunse manual — indiferent ce raportează ERP-ul, ele rămân 0 până le readuci
+tu din fila „Ascunse". Așa, o vânzare sau o intrare de marfă nu strica munca din panou.
 
 Fluxul butonului „Schimbă imaginea”:
 
