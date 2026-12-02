@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { after } from "next/server";
 import { getDb, ensureSchemaOnce } from "@/lib/db";
 import { inferProductBrand, inferProductCategory, normalizeProductName } from "@/lib/productNormalization";
+import { enrichProduct } from "@/lib/productImages";
 import productMedia from "@/lib/productMedia.json";
 
 interface MediaEntry {
@@ -16,9 +17,8 @@ export const maxDuration = 60;
 const SE_URL = "https://eservicii.md/WebExportService/1025600025386/json";
 const AUTH = "Basic " + Buffer.from("CGCAPITAL:1;7\\/6#Gv&").toString("base64");
 const ROOT_GROUP = "00000000-0000-0000-0000-000000000000";
-const CENTER_DEPOT_UID = "1c92062a-d133-456e-966b-c89871e54b10";
 
-const CHUNK_SIZE = 200;
+const CHUNK_SIZE = 700;
 const CACHE_TTL_MS = 30 * 60 * 1000; // 30 minute
 
 interface SEProduct {
@@ -33,11 +33,6 @@ interface SEProduct {
   UnitName: string;
   Barcodes: string[] | null;
   Images?: { Image1?: boolean } | null;
-}
-
-interface RemainEntry {
-  Count: number;
-  StockUid: string;
 }
 
 export async function GET(req: NextRequest) {
@@ -135,35 +130,31 @@ async function runSync() {
     const isLastChunk = pos + slice.length >= inStockCount;
     console.log(`[sync] Procesez ${slice.length} produse de la poziția ${pos}`);
 
-    // Stoc centru + UPSERT (batching paralel)
+    // UPSERT (batching paralel). Stocul vine din `Remain` = total pe toate depozitele:
+    // varianta veche lua doar depozitul central și ascundea ~600 produse care aveau marfă
+    // în magazine, deși ERP-ul le raporta pe stoc.
     const BATCH = 25;
     let upserted = 0;
     let failed = 0;
+    const inserted: { uid: string; name: string; brand: string; description: string | null; imageUrl: string | null }[] = [];
 
     for (let i = 0; i < slice.length; i += BATCH) {
       const batch = slice.slice(i, i + BATCH);
       await Promise.all(
         batch.map(async (p) => {
           try {
-            const r = await fetch(
-              `${SE_URL}/GetAssortimentTotalRemains?aslUid=${p.Uid}`,
-              { headers: { Authorization: AUTH } }
-            );
-            if (!r.ok) { failed++; return; }
-            const d = await r.json();
-            const centru = (d.Remains ?? []).find(
-              (x: RemainEntry) => x.StockUid === CENTER_DEPOT_UID
-            );
-            const depotStock = centru && centru.Count > 0 ? centru.Count : 0;
+            const depotStock = Number(p.Remain) > 0 ? Number(p.Remain) : 0;
             const media = MEDIA[p.Uid];
             const sourceName = p.Name.trim();
             const normalizedName = normalizeProductName(sourceName);
             const brand = inferProductBrand(sourceName, p.Brand);
             const category = inferProductCategory(sourceName);
+            const description = media?.description || p.Description || null;
+            const imageUrl = media?.image || null;
 
-            await sql`
+            const rows = (await sql`
               INSERT INTO products (uid, name, source_name, code, price, promotion_price, depot_stock, brand, category, description, unit_name, has_image, image_url, barcodes, updated_at)
-              VALUES (${p.Uid}, ${normalizedName}, ${sourceName}, ${p.Code ?? null}, ${p.Price ?? 0}, ${p.PromotionPrice ?? 0}, ${depotStock}, ${brand}, ${category}, ${media?.description || p.Description || null}, ${p.UnitName ?? null}, ${p.Images?.Image1 === true}, ${media?.image || null}, ${JSON.stringify(p.Barcodes ?? [])}, NOW())
+              VALUES (${p.Uid}, ${normalizedName}, ${sourceName}, ${p.Code ?? null}, ${p.Price ?? 0}, ${p.PromotionPrice ?? 0}, ${depotStock}, ${brand}, ${category}, ${description}, ${p.UnitName ?? null}, ${p.Images?.Image1 === true}, ${imageUrl}, ${JSON.stringify(p.Barcodes ?? [])}, NOW())
               ON CONFLICT (uid) DO UPDATE SET
                 name            = EXCLUDED.name,
                 source_name     = EXCLUDED.source_name,
@@ -192,7 +183,11 @@ async function runSync() {
                 image_url       = COALESCE(products.image_url, EXCLUDED.image_url),
                 barcodes        = EXCLUDED.barcodes,
                 updated_at      = NOW()
-            `;
+              RETURNING (xmax = 0) AS inserted
+            `) as { inserted: boolean }[];
+            if (rows[0]?.inserted) {
+              inserted.push({ uid: p.Uid, name: sourceName, brand, description, imageUrl });
+            }
             upserted++;
           } catch (e) {
             failed++;
@@ -217,6 +212,23 @@ async function runSync() {
         )
       `;
       zeroed = (result as unknown as { count?: number }).count ?? 0;
+    }
+
+    // Produsele noi primesc descriere de pe net și imagine din Serper (max câteva pe rulare,
+    // ca să nu depășim timpul funcției). Eșecul lor nu strică sync-ul.
+    if (inserted.length > 0) {
+      const MAX_ENRICH = 6;
+      let enriched = 0;
+      for (const item of inserted.slice(0, MAX_ENRICH)) {
+        if (Date.now() - t0 > 40_000) break;
+        try {
+          await enrichProduct(item);
+          enriched++;
+        } catch (e) {
+          console.error(`[sync] enrich ${item.uid}:`, e instanceof Error ? e.message : e);
+        }
+      }
+      console.log(`[sync] produse noi: ${inserted.length}, îmbogățite: ${enriched}`);
     }
 
     const nextPos = isLastChunk ? 0 : pos + slice.length;
