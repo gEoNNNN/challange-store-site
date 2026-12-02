@@ -18,16 +18,37 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Neautentificat." }, { status: 401 });
   }
 
-  const body = (await req.json().catch(() => ({}))) as { uid?: string; action?: string };
-  const uid = body.uid?.trim();
+  const body = (await req.json().catch(() => ({}))) as { uid?: string; uids?: unknown; action?: string };
   const action = body.action === "show" ? "show" : "hide";
-  if (!uid) {
+  const uids = Array.isArray(body.uids)
+    ? body.uids.filter((value): value is string => typeof value === "string" && value.length > 0 && value.length <= 128).slice(0, 500)
+    : [];
+  const uid = body.uid?.trim();
+
+  if (uids.length === 0 && !uid) {
     return NextResponse.json({ error: "Lipsește uid." }, { status: 400 });
   }
 
   try {
     const sql = getDb();
     await ensureSchemaOnce(sql);
+
+    // Scoatere în bloc (selecție din panou): o singură interogare.
+    if (uids.length > 0 && action === "hide") {
+      const rows = (await sql`
+        UPDATE products
+        SET depot_stock = 0,
+            stock_hidden_baseline = COALESCE(stock_hidden_baseline, depot_stock),
+            updated_at = NOW()
+        WHERE uid = ANY(${uids}::text[])
+        RETURNING uid
+      `) as { uid: string }[];
+      return NextResponse.json({ ok: true, count: rows.length }, { headers: { "Cache-Control": "no-store" } });
+    }
+
+    if (!uid) {
+      return NextResponse.json({ error: "Lipsește uid." }, { status: 400 });
+    }
 
     if (action === "show") {
       const current = (await sql`

@@ -49,6 +49,9 @@ export async function GET(req: NextRequest) {
     const where = `WHERE ${conditions.join(" AND ")}`;
 
     // O singură interogare: COUNT(*) OVER () dă totalul, fără un al doilea round-trip.
+    const manual = (await sql.query(
+      "SELECT COUNT(*)::int AS n FROM products WHERE stock_hidden_baseline IS NOT NULL"
+    )) as { n: number }[];
     const rows = (await sql.query(
       `SELECT uid, name, COALESCE(source_name, name) AS source_name, brand, category,
               price, promotion_price,
@@ -63,7 +66,13 @@ export async function GET(req: NextRequest) {
     )) as AdminRow[];
 
     return NextResponse.json(
-      { items: rows.map(({ total, ...rest }) => rest), total: Number(rows[0]?.total ?? 0) },
+      {
+        items: rows.map(({ total, ...rest }) => rest),
+        total: Number(rows[0]?.total ?? 0),
+        // Câte produse sunt scoase manual din stoc (butonul din panou), separat de cele
+        // care lipsesc doar pentru că au stoc 0 sau preț sub prag.
+        manualHidden: Number(manual[0]?.n ?? 0),
+      },
       { headers: { "Cache-Control": "no-store" } }
     );
   } catch (error) {

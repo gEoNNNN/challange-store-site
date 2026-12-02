@@ -60,6 +60,9 @@ export default function AdminProducts() {
   const [searching, setSearching] = useState(false);
   const [savingUid, setSavingUid] = useState<string | null>(null);
   const [stockUid, setStockUid] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [manualHidden, setManualHidden] = useState(0);
+  const [bulkBusy, setBulkBusy] = useState(false);
   const [toast, setToast] = useState<{ text: string; ok: boolean } | null>(null);
 
   useEffect(() => {
@@ -88,6 +91,7 @@ export default function AdminProducts() {
       const data = await response.json();
       setItems((prev) => (replace ? data.items : [...prev, ...data.items]));
       setTotal(data.total);
+      setManualHidden(Number(data.manualHidden ?? 0));
     } catch {
       setToast({ text: "Nu am putut încărca produsele.", ok: false });
     } finally {
@@ -212,6 +216,45 @@ export default function AdminProducts() {
     return `preț ${Number(product.effective_price).toFixed(0)} lei, sub pragul de 35 lei`;
   }
 
+  function toggleSelected(uid: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(uid)) next.delete(uid);
+      else next.add(uid);
+      return next;
+    });
+  }
+
+  /** Scoaterea din stoc în bloc — pentru reascunderea rapidă a multor produse. */
+  async function hideSelected() {
+    const uids = [...selected];
+    if (uids.length === 0) return;
+    if (!window.confirm(`Scoți ${uids.length} produse din stoc? Rămân ascunse până le readuci tu.`)) return;
+    setBulkBusy(true);
+    try {
+      const response = await fetch("/api/admin/product-stock", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders(token) },
+        body: JSON.stringify({ uids, action: "hide" }),
+      });
+      if (response.status === 401) { setAuthorized(false); return; }
+      const data = await response.json();
+      if (!response.ok || !data.ok) {
+        setToast({ text: data.error ?? "Actualizarea stocului a eșuat.", ok: false });
+        return;
+      }
+      setItems((prev) => prev.filter((item) => !selected.has(item.uid)));
+      setTotal((prev) => Math.max(prev - Number(data.count ?? uids.length), 0));
+      setManualHidden((prev) => prev + Number(data.count ?? uids.length));
+      setSelected(new Set());
+      setToast({ text: `${data.count ?? uids.length} produse au fost scoase din stoc.`, ok: true });
+    } catch {
+      setToast({ text: "Actualizarea stocului a eșuat.", ok: false });
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
   if (authorized === null) {
     return <div className={styles.loading}>Se verifică accesul…</div>;
   }
@@ -246,7 +289,10 @@ export default function AdminProducts() {
           <BsBoxSeam size={22} /> Produse
         </h1>
         <div className={styles.headerRight}>
-          <span className={styles.total}>{total} {scope === "hidden" ? "produse ascunse" : "produse pe site"}</span>
+          <span className={styles.total}>
+            {total} {scope === "hidden" ? "produse ascunse" : "produse pe site"}
+            {manualHidden > 0 && ` · ${manualHidden} scoase manual`}
+          </span>
           <button className={styles.logout} onClick={logout}>Ieșire</button>
         </div>
       </header>
@@ -276,6 +322,18 @@ export default function AdminProducts() {
         <button className={styles.searchBtn} onClick={() => { setQuery(search.trim()); loadProducts(0, true); }}>
           Caută
         </button>
+        {scope === "visible" && (
+          <>
+            <button className={styles.searchBtn} onClick={() => setSelected(new Set(items.map((item) => item.uid)))}>
+              Selectează tot ({items.length})
+            </button>
+            {selected.size > 0 && (
+              <button className={styles.logout} onClick={hideSelected} disabled={bulkBusy}>
+                {bulkBusy ? "Se procesează…" : `Scoate din stoc (${selected.size})`}
+              </button>
+            )}
+          </>
+        )}
         <div className={styles.viewToggle}>
           <button className={`${styles.viewBtn} ${scope === "visible" ? styles.viewBtnActive : ""}`} onClick={() => setScope("visible")}>
             Pe site
@@ -308,6 +366,10 @@ export default function AdminProducts() {
                 )}
               </div>
               <div className={styles.cardBody}>
+                <label className={styles.cardMeta} style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
+                  <input type="checkbox" checked={selected.has(product.uid)} onChange={() => toggleSelected(product.uid)} />
+                  selectează
+                </label>
                 <h2 className={styles.cardName}>{product.name}</h2>
                 <p className={styles.cardMeta}>
                   {product.brand || "—"} · {Number(product.effective_price).toFixed(2)} lei · stoc {Number(product.depot_stock).toFixed(0)}
