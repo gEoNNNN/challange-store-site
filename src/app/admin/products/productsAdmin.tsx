@@ -49,7 +49,6 @@ export default function AdminProducts() {
 
   const [items, setItems] = useState<AdminProduct[]>([]);
   const [total, setTotal] = useState(0);
-  const [offset, setOffset] = useState(0);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState<"visible" | "hidden">("visible");
@@ -89,7 +88,6 @@ export default function AdminProducts() {
       const data = await response.json();
       setItems((prev) => (replace ? data.items : [...prev, ...data.items]));
       setTotal(data.total);
-      setOffset(nextOffset);
     } catch {
       setToast({ text: "Nu am putut încărca produsele.", ok: false });
     } finally {
@@ -195,14 +193,12 @@ export default function AdminProducts() {
         return;
       }
       setItems((prev) => prev.filter((item) => item.uid !== product.uid));
+      setTotal((prev) => Math.max(prev - 1, 0));
       if (activeUid === product.uid) setActiveUid(null);
       setToast({
         text: action === "hide" ? `„${product.name}” a fost scos din stoc.` : `„${product.name}” a fost readus pe site.`,
         ok: true,
       });
-      // Reîncărcăm de la început: serverul filtrează după stoc/preț, deci offset-ul vechi
-      // ar sări peste un produs la următorul „Încarcă mai multe”.
-      await loadProducts(0, true);
     } catch {
       setToast({ text: "Actualizarea stocului a eșuat.", ok: false });
     } finally {
@@ -264,7 +260,7 @@ export default function AdminProducts() {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === "Enter") { setQuery(search.trim()); setOffset(0); loadProducts(0, true); }
+              if (event.key === "Enter") { setQuery(search.trim()); loadProducts(0, true); }
             }}
           />
           {search && (
@@ -370,7 +366,7 @@ export default function AdminProducts() {
       )}
 
       {items.length < total && (
-        <button className={styles.loadMore} onClick={() => loadProducts(offset + PAGE_SIZE, false)} disabled={loading}>
+        <button className={styles.loadMore} onClick={() => loadProducts(items.length, false)} disabled={loading}>
           {loading ? "Se încarcă…" : `Încarcă mai multe (${items.length}/${total})`}
         </button>
       )}

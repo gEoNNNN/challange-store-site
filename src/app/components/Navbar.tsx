@@ -29,6 +29,10 @@ export default function Navbar() {
     { href: "/recenzii", label: t.nav.reviews },
   ];
 
+  // Panoul de admin are navigarea lui (vezi adminShell); meniul magazinului acolo
+  // doar încurcă — logo-ul și „Acasă" duc pe site, iar bara sticky acoperă conținutul.
+  if (pathname?.startsWith("/admin")) return null;
+
   return (
     <header className={styles.nav}>
       <div className={styles.navLogo}>
