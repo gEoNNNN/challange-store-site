@@ -16,7 +16,10 @@ import { useTranslations } from "../context/LanguageContext";
 import Footer from "../components/Footer";
 import styles from "./page.module.css";
 
-const PRICE_MIN = 35;
+// Pragul de 35 MDL nu se mai pune în client: serverul exclude produsele sub 35 MDL
+// și le lasă să apară doar pe cele aprobate din admin. Altfel, un produs aprobat
+// rămânea ascuns de filtrul implicit de preț.
+const PRICE_MIN = 0;
 const PRICE_MAX_DEFAULT = 4000;
 
 const PRICE_MAX = PRICE_MAX_DEFAULT;

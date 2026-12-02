@@ -12,14 +12,23 @@ type AdminRow = {
   category: string | null;
   price: string;
   promotion_price: string;
+  effective_price: string;
   depot_stock: string;
+  stock_hidden_baseline: string | null;
+  show_below_min_price: boolean;
   image_url: string | null;
   has_image: boolean;
   description_length: number;
   total: number;
 };
 
-/** Lista produselor pentru panoul de admin — doar cele cu stoc pe site (depot_stock > 0). */
+/** Aceeași regulă ca pe site: produsul apare doar cu stoc și peste pragul de preț (sau aprobat manual). */
+const VISIBLE = `(depot_stock > 0 AND (CASE WHEN promotion_price > 0 THEN promotion_price ELSE price END >= 35 OR show_below_min_price))`;
+
+/**
+ * Lista produselor pentru panoul de admin.
+ * `scope=visible` (implicit) = exact ce e pe site; `scope=hidden` = ce e ascuns, ca să poată fi readus.
+ */
 export async function GET(req: NextRequest) {
   if (!isAdminSessionValid(req)) {
     return NextResponse.json({ error: "Neautentificat." }, { status: 401 });
@@ -27,11 +36,12 @@ export async function GET(req: NextRequest) {
   try {
     const sql = getDb();
     const search = req.nextUrl.searchParams.get("search")?.trim() ?? "";
+    const scope = req.nextUrl.searchParams.get("scope") === "hidden" ? "hidden" : "visible";
     const limit = Math.min(Math.max(Number(req.nextUrl.searchParams.get("limit")) || 60, 1), 200);
     const offset = Math.max(Number(req.nextUrl.searchParams.get("offset")) || 0, 0);
 
     const values: unknown[] = [];
-    const conditions = ["depot_stock > 0"];
+    const conditions = [scope === "hidden" ? `NOT ${VISIBLE}` : VISIBLE];
     if (search) {
       values.push(`%${search}%`);
       conditions.push(`(name ILIKE $1 OR COALESCE(source_name, '') ILIKE $1 OR COALESCE(brand, '') ILIKE $1)`);
@@ -41,7 +51,9 @@ export async function GET(req: NextRequest) {
     // O singură interogare: COUNT(*) OVER () dă totalul, fără un al doilea round-trip.
     const rows = (await sql.query(
       `SELECT uid, name, COALESCE(source_name, name) AS source_name, brand, category,
-              price, promotion_price, depot_stock, image_url, has_image,
+              price, promotion_price,
+              CASE WHEN promotion_price > 0 THEN promotion_price ELSE price END AS effective_price,
+              depot_stock, stock_hidden_baseline, show_below_min_price, image_url, has_image,
               length(COALESCE(description, '')) AS description_length,
               COUNT(*) OVER ()::int AS total
        FROM products ${where}

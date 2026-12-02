@@ -2,14 +2,23 @@
 
 ## Ce este
 
-`/admin/products` — listează **doar produsele cu stoc** (`depot_stock > 0`, adică exact cele
-vizibile pe site; câte produse: câutare, grid/list). Permite **schimbarea imaginii** fiecărui produs
-cu una găsită pe net și **scoaterea din stoc**.
+`/admin/products` — listează produsele exact ca pe site și permite **schimbarea imaginii**, **scoaterea
+din stoc** și, din fila **„Ascunse"**, **readucerea pe site**.
 
-Butonul **„Scoate din stoc"** (`POST /api/admin/product-stock`) scrie `depot_stock = 0` direct în DB
-și salvează în `stock_hidden_baseline` cantitatea pe care o raporta ERP-ul în acel moment. Sync-ul
-respectă această referință: cât timp ERP-ul raportează **aceeași** cantitate, produsul rămâne 0 și
-ascuns de pe site; când cantitatea se schimbă (ex. 10 → 4), produsul reapare cu valoarea nouă.
+Comutatorul din toolbar are două filtre, identice cu regula din `/api/products`:
+
+- **Pe site** — `depot_stock > 0` și preț ≥ 35 MDL (sau produs aprobat manual);
+- **Ascunse** — restul: stoc 0 în ERP, preț sub 35 MDL, sau scos manual din stoc.
+
+Butonul **„Readu pe site"** (`POST /api/admin/product-stock` cu `action: "show"`) reface stocul din
+referința `stock_hidden_baseline` și setează `show_below_min_price = TRUE`, ca produsul să apară și
+sub pragul de 35 MDL. Un produs cu 0 în ERP nu poate fi readus (răspunde 409) — apare singur când
+sync-ul aduce stoc.
+
+Butonul **„Scoate din stoc"** (`action: "hide"`, implicit) scrie `depot_stock = 0` și salvează în
+`stock_hidden_baseline` cantitatea pe care o raporta ERP-ul în acel moment. Sync-ul respectă această
+referință: cât timp ERP-ul raportează **aceeași** cantitate, produsul rămâne 0 și ascuns de pe site;
+când cantitatea se schimbă (ex. 10 → 4), produsul reapare cu valoarea nouă.
 
 Fluxul butonului „Schimbă imaginea”:
 

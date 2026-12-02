@@ -249,6 +249,8 @@ export async function ensureSchema(sql: Sql) {
   // Stocul din ERP la momentul în care produsul a fost scos manual din stoc (butonul din admin).
   // Cât timp valoarea din ERP rămâne aceeași, sync-ul ține produsul la 0; când se schimbă, scrie noua valoare.
   await sql`ALTER TABLE products ADD COLUMN IF NOT EXISTS stock_hidden_baseline NUMERIC(12,3)`;
+  // Produsele sub 35 MDL sunt ascunse pe site; coloana lasă adminul să le aprobe individual.
+  await sql`ALTER TABLE products ADD COLUMN IF NOT EXISTS show_below_min_price BOOLEAN NOT NULL DEFAULT FALSE`;
   await sql`CREATE INDEX IF NOT EXISTS idx_products_stock ON products (depot_stock) WHERE depot_stock > 0`;
 }
 

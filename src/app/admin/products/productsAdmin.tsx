@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import {
-  BsBoxSeam, BsCheckCircleFill, BsGrid3X3Gap, BsImage, BsListUl, BsSearch, BsSlashCircle, BsX,
+  BsArrowCounterclockwise, BsBoxSeam, BsCheckCircleFill, BsGrid3X3Gap, BsImage, BsListUl, BsSearch, BsSlashCircle, BsX,
 } from "react-icons/bs";
 import styles from "../admin.module.css";
 
@@ -15,7 +15,10 @@ interface AdminProduct {
   category: string | null;
   price: string | number;
   promotion_price: string | number;
+  effective_price: string | number;
   depot_stock: string | number;
+  stock_hidden_baseline: string | number | null;
+  show_below_min_price: boolean;
   image_url: string | null;
   has_image: boolean;
   description_length: number;
@@ -49,6 +52,7 @@ export default function AdminProducts() {
   const [offset, setOffset] = useState(0);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
+  const [scope, setScope] = useState<"visible" | "hidden">("visible");
   const [loading, setLoading] = useState(false);
   const [view, setView] = useState<"grid" | "list">("grid");
 
@@ -79,6 +83,7 @@ export default function AdminProducts() {
     try {
       const params = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(nextOffset) });
       if (query) params.set("search", query);
+      if (scope === "hidden") params.set("scope", "hidden");
       const response = await fetch(`/api/admin/products?${params}`, { headers: authHeaders(token) });
       if (response.status === 401) { setAuthorized(false); return; }
       const data = await response.json();
@@ -90,7 +95,7 @@ export default function AdminProducts() {
     } finally {
       setLoading(false);
     }
-  }, [query]);
+  }, [query, scope]);
 
   useEffect(() => {
     if (authorized) loadProducts(0, true);
@@ -174,14 +179,14 @@ export default function AdminProducts() {
     }
   }
 
-  async function zeroStock(product: AdminProduct) {
-    if (!window.confirm(`Scoți „${product.name}” din stoc? Rămâne ascuns pe site până când cantitatea din ERP se schimbă.`)) return;
+  async function changeStock(product: AdminProduct, action: "hide" | "show") {
+    if (action === "hide" && !window.confirm(`Scoți „${product.name}” din stoc? Rămâne ascuns pe site până când cantitatea din ERP se schimbă.`)) return;
     setStockUid(product.uid);
     try {
       const response = await fetch("/api/admin/product-stock", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders(token) },
-        body: JSON.stringify({ uid: product.uid }),
+        body: JSON.stringify({ uid: product.uid, action }),
       });
       if (response.status === 401) { setAuthorized(false); return; }
       const data = await response.json();
@@ -191,8 +196,11 @@ export default function AdminProducts() {
       }
       setItems((prev) => prev.filter((item) => item.uid !== product.uid));
       if (activeUid === product.uid) setActiveUid(null);
-      setToast({ text: `„${product.name}” a fost scos din stoc.`, ok: true });
-      // Reîncărcăm de la început: serverul filtrează după stoc, deci offset-ul vechi
+      setToast({
+        text: action === "hide" ? `„${product.name}” a fost scos din stoc.` : `„${product.name}” a fost readus pe site.`,
+        ok: true,
+      });
+      // Reîncărcăm de la început: serverul filtrează după stoc/preț, deci offset-ul vechi
       // ar sări peste un produs la următorul „Încarcă mai multe”.
       await loadProducts(0, true);
     } catch {
@@ -200,6 +208,12 @@ export default function AdminProducts() {
     } finally {
       setStockUid(null);
     }
+  }
+
+  function hiddenReason(product: AdminProduct) {
+    if (product.stock_hidden_baseline !== null) return "scos manual din stoc";
+    if (Number(product.depot_stock) <= 0) return "stoc 0 în ERP";
+    return `preț ${Number(product.effective_price).toFixed(0)} lei, sub pragul de 35 lei`;
   }
 
   if (authorized === null) {
@@ -236,7 +250,7 @@ export default function AdminProducts() {
           <BsBoxSeam size={22} /> Produse
         </h1>
         <div className={styles.headerRight}>
-          <span className={styles.total}>{total} produse cu stoc</span>
+          <span className={styles.total}>{total} {scope === "hidden" ? "produse ascunse" : "produse pe site"}</span>
           <button className={styles.logout} onClick={logout}>Ieșire</button>
         </div>
       </header>
@@ -267,6 +281,14 @@ export default function AdminProducts() {
           Caută
         </button>
         <div className={styles.viewToggle}>
+          <button className={`${styles.viewBtn} ${scope === "visible" ? styles.viewBtnActive : ""}`} onClick={() => setScope("visible")}>
+            Pe site
+          </button>
+          <button className={`${styles.viewBtn} ${scope === "hidden" ? styles.viewBtnActive : ""}`} onClick={() => setScope("hidden")}>
+            Ascunse
+          </button>
+        </div>
+        <div className={styles.viewToggle}>
           <button className={`${styles.viewBtn} ${view === "grid" ? styles.viewBtnActive : ""}`} onClick={() => setView("grid")} aria-label="Grid">
             <BsGrid3X3Gap size={16} />
           </button>
@@ -292,7 +314,8 @@ export default function AdminProducts() {
               <div className={styles.cardBody}>
                 <h2 className={styles.cardName}>{product.name}</h2>
                 <p className={styles.cardMeta}>
-                  {product.brand || "—"} · {Number(product.price).toFixed(2)} lei · stoc {Number(product.depot_stock).toFixed(0)}
+                  {product.brand || "—"} · {Number(product.effective_price).toFixed(2)} lei · stoc {Number(product.depot_stock).toFixed(0)}
+                  {scope === "hidden" && ` · ${hiddenReason(product)}`}
                 </p>
                 <p className={styles.cardDesc}>
                   {product.description_length > 0 ? `${product.description_length} caractere descriere` : "fără descriere"}
@@ -301,10 +324,17 @@ export default function AdminProducts() {
                   <BsImage size={15} />
                   {activeUid === product.uid && searching ? "Se caută…" : "Schimbă imaginea"}
                 </button>
-                <button className={styles.replaceBtn} onClick={() => zeroStock(product)} disabled={stockUid === product.uid}>
-                  <BsSlashCircle size={15} />
-                  {stockUid === product.uid ? "Se actualizează…" : "Scoate din stoc"}
-                </button>
+                {scope === "visible" ? (
+                  <button className={styles.replaceBtn} onClick={() => changeStock(product, "hide")} disabled={stockUid === product.uid}>
+                    <BsSlashCircle size={15} />
+                    {stockUid === product.uid ? "Se actualizează…" : "Scoate din stoc"}
+                  </button>
+                ) : (
+                  <button className={styles.replaceBtn} onClick={() => changeStock(product, "show")} disabled={stockUid === product.uid}>
+                    <BsArrowCounterclockwise size={15} />
+                    {stockUid === product.uid ? "Se actualizează…" : "Readu pe site"}
+                  </button>
+                )}
               </div>
 
               {activeUid === product.uid && (

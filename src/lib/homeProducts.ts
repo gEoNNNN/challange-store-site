@@ -75,13 +75,13 @@ export async function getHomeProducts(): Promise<HomeProducts> {
     const [firstRows, exclusiveRows] = (await Promise.all([
       sql.query(
         `SELECT ${COLUMNS} FROM products WHERE depot_stock > 0
-           AND (CASE WHEN promotion_price > 0 THEN promotion_price ELSE price END) >= 35
+           AND ((CASE WHEN promotion_price > 0 THEN promotion_price ELSE price END) >= 35 OR show_below_min_price)
          ORDER BY name ASC LIMIT ${LIST_SIZE * 2}`
       ),
       sql.query(
         `SELECT ${COLUMNS} FROM products
          WHERE depot_stock > 0
-           AND (CASE WHEN promotion_price > 0 THEN promotion_price ELSE price END) >= 35
+           AND ((CASE WHEN promotion_price > 0 THEN promotion_price ELSE price END) >= 35 OR show_below_min_price)
          ORDER BY (CASE WHEN promotion_price > 0 THEN promotion_price ELSE price END) DESC, name ASC
          LIMIT ${LIST_SIZE}`
       ),

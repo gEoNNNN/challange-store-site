@@ -100,8 +100,8 @@ export async function GET(req: NextRequest) {
     const maxPrice = maxPriceParam === null ? Number.NaN : Number(maxPriceParam);
     const sort = req.nextUrl.searchParams.get("sort") || "featured";
 
-    // Sub 35 MDL sunt produse inexistente în catalogul real.
-    const conditions = ["depot_stock > 0", `${PRICE_EXPRESSION} >= 35`];
+    // Sub 35 MDL sunt produse inexistente în catalogul real, mai puțin cele aprobate din admin.
+    const conditions = ["depot_stock > 0", `(${PRICE_EXPRESSION} >= 35 OR show_below_min_price)`];
     const params: unknown[] = [];
     const addParam = (value: unknown) => {
       params.push(value);
