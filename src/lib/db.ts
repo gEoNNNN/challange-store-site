@@ -251,6 +251,9 @@ export async function ensureSchema(sql: Sql) {
   await sql`ALTER TABLE products ADD COLUMN IF NOT EXISTS stock_hidden_baseline NUMERIC(12,3)`;
   // Produsele sub 35 MDL sunt ascunse pe site; coloana lasă adminul să le aprobe individual.
   await sql`ALTER TABLE products ADD COLUMN IF NOT EXISTS show_below_min_price BOOLEAN NOT NULL DEFAULT FALSE`;
+  // Produsele noi (adăugate de ERP după ce site-ul le cunoștea) numără stocul din toate
+  // depozitele, ca marfa introdusă într-un magazin să apară pe site fără să aștepte transferul.
+  await sql`ALTER TABLE products ADD COLUMN IF NOT EXISTS stock_all_depots BOOLEAN NOT NULL DEFAULT FALSE`;
   await sql`CREATE INDEX IF NOT EXISTS idx_products_stock ON products (depot_stock) WHERE depot_stock > 0`;
 }
 

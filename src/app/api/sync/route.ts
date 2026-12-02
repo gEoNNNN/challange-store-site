@@ -133,77 +133,109 @@ async function runSync() {
       console.log(`[sync] API: ${all.length} total, ${inStock.length} cu stoc (${Date.now() - t0}ms)`);
     }
 
-    const isLastChunk = pos + slice.length >= inStockCount;
+    // Dacă lista ERP a venit greu (uneori durează ~40s), nu mai procesăm și bucata:
+    // funcția are 60s și ar fi tăiată la mijloc. Bucata se ia la rularea următoare,
+    // când lista vine din cache.
+    const chunkSkipped = Date.now() - t0 > 25_000;
+    const isLastChunk = !chunkSkipped && pos + slice.length >= inStockCount;
     console.log(`[sync] Procesez ${slice.length} produse de la poziția ${pos}`);
 
-    // UPSERT (batching paralel). Stocul = doar depozitul central (cum era înainte);
-    // marfa din magazine nu se vinde online.
+    // UPSERT (batching paralel).
+    // Stocul: depozitul central pentru produsele cunoscute; produsele NOI numără toate
+    // depozitele, ca marfa introdusă într-un magazin să apară pe site din prima.
     const BATCH = 25;
     let upserted = 0;
     let failed = 0;
     const inserted: { uid: string; name: string; brand: string; description: string | null; imageUrl: string | null }[] = [];
 
-    for (let i = 0; i < slice.length; i += BATCH) {
-      const batch = slice.slice(i, i + BATCH);
-      await Promise.all(
-        batch.map(async (p) => {
-          try {
-            const r = await fetch(
-              `${SE_URL}/GetAssortimentTotalRemains?aslUid=${p.Uid}`,
-              { headers: { Authorization: AUTH } }
-            );
-            if (!r.ok) { failed++; return; }
-            const d = await r.json();
-            const centru = (d.Remains ?? []).find(
-              (x: RemainEntry) => x.StockUid === CENTER_DEPOT_UID
-            );
-            const depotStock = centru && centru.Count > 0 ? centru.Count : 0;
-            const media = MEDIA[p.Uid];
-            const sourceName = p.Name.trim();
-            const normalizedName = normalizeProductName(sourceName);
-            const brand = inferProductBrand(sourceName, p.Brand);
-            const category = inferProductCategory(sourceName);
-            const description = media?.description || p.Description || null;
-            const imageUrl = media?.image || null;
+    /** Un produs: ia stocul (central + total) și face upsert. */
+    async function syncProduct(p: SEProduct) {
+      try {
+        const r = await fetch(
+          `${SE_URL}/GetAssortimentTotalRemains?aslUid=${p.Uid}`,
+          { headers: { Authorization: AUTH } }
+        );
+        if (!r.ok) { failed++; return; }
+        const d = await r.json();
+        const remains = (d.Remains ?? []) as RemainEntry[];
+        const center = remains
+          .filter((x) => x.StockUid === CENTER_DEPOT_UID)
+          .reduce((sum, x) => sum + (Number(x.Count) || 0), 0);
+        const total = remains.reduce((sum, x) => sum + (Number(x.Count) || 0), 0);
+        const media = MEDIA[p.Uid];
+        const sourceName = p.Name.trim();
+        const normalizedName = normalizeProductName(sourceName);
+        const brand = inferProductBrand(sourceName, p.Brand);
+        const category = inferProductCategory(sourceName);
+        const description = media?.description || p.Description || null;
+        const imageUrl = media?.image || null;
 
-            const rows = (await sql`
-              INSERT INTO products (uid, name, source_name, code, price, promotion_price, depot_stock, brand, category, description, unit_name, has_image, image_url, barcodes, updated_at)
-              VALUES (${p.Uid}, ${normalizedName}, ${sourceName}, ${p.Code ?? null}, ${p.Price ?? 0}, ${p.PromotionPrice ?? 0}, ${depotStock}, ${brand}, ${category}, ${description}, ${p.UnitName ?? null}, ${p.Images?.Image1 === true}, ${imageUrl}, ${JSON.stringify(p.Barcodes ?? [])}, NOW())
-              ON CONFLICT (uid) DO UPDATE SET
-                name            = EXCLUDED.name,
-                source_name     = EXCLUDED.source_name,
-                code            = EXCLUDED.code,
-                price           = EXCLUDED.price,
-                promotion_price = EXCLUDED.promotion_price,
-                -- Produs scos manual din stoc: sync-ul NU îl readuce niciodată.
-                -- Rămâne 0 (ascuns pe site) până îl readuci tu din panou („Readu pe site"),
-                -- ca marfa nouă sau o simplă vânzare să nu strice munca angajaților.
-                -- ATENȚIE: dacă se schimbă regula de stoc (alt depozit, altă sursă),
-                -- produsele ascunse nu sunt afectate — referința rămâne pentru „Readu pe site".
-                depot_stock = CASE
-                  WHEN products.stock_hidden_baseline IS NULL THEN EXCLUDED.depot_stock
-                  ELSE 0
-                END,
-                brand           = EXCLUDED.brand,
-                category        = EXCLUDED.category,
-                description     = COALESCE(NULLIF(EXCLUDED.description, ''), products.description),
-                unit_name       = EXCLUDED.unit_name,
-                has_image       = EXCLUDED.has_image,
-                image_url       = COALESCE(products.image_url, EXCLUDED.image_url),
-                barcodes        = EXCLUDED.barcodes,
-                updated_at      = NOW()
-              RETURNING (xmax = 0) AS inserted
-            `) as { inserted: boolean }[];
-            if (rows[0]?.inserted) {
-              inserted.push({ uid: p.Uid, name: sourceName, brand, description, imageUrl });
-            }
-            upserted++;
-          } catch (e) {
-            failed++;
-            console.error(`[sync] ✗ ${p.Uid}:`, e instanceof Error ? e.message : e);
-          }
-        })
-      );
+        const rows = (await sql`
+          INSERT INTO products (uid, name, source_name, code, price, promotion_price, depot_stock, stock_all_depots, brand, category, description, unit_name, has_image, image_url, barcodes, updated_at)
+          VALUES (${p.Uid}, ${normalizedName}, ${sourceName}, ${p.Code ?? null}, ${p.Price ?? 0}, ${p.PromotionPrice ?? 0}, ${total}, TRUE, ${brand}, ${category}, ${description}, ${p.UnitName ?? null}, ${p.Images?.Image1 === true}, ${imageUrl}, ${JSON.stringify(p.Barcodes ?? [])}, NOW())
+          ON CONFLICT (uid) DO UPDATE SET
+            name            = EXCLUDED.name,
+            source_name     = EXCLUDED.source_name,
+            code            = EXCLUDED.code,
+            price           = EXCLUDED.price,
+            promotion_price = EXCLUDED.promotion_price,
+            -- Produs scos manual din stoc: sync-ul NU îl readuce niciodată.
+            -- Rămâne 0 (ascuns pe site) până îl readuci tu din panou („Readu pe site").
+            depot_stock = CASE
+              WHEN products.stock_hidden_baseline IS NOT NULL THEN 0
+              WHEN products.stock_all_depots THEN EXCLUDED.depot_stock
+              ELSE ${center}
+            END,
+            brand           = EXCLUDED.brand,
+            category        = EXCLUDED.category,
+            description     = COALESCE(NULLIF(EXCLUDED.description, ''), products.description),
+            unit_name       = EXCLUDED.unit_name,
+            has_image       = EXCLUDED.has_image,
+            image_url       = COALESCE(products.image_url, EXCLUDED.image_url),
+            barcodes        = EXCLUDED.barcodes,
+            updated_at      = NOW()
+          RETURNING (xmax = 0) AS inserted
+        `) as { inserted: boolean }[];
+        if (rows[0]?.inserted) {
+          inserted.push({ uid: p.Uid, name: sourceName, brand, description, imageUrl });
+        }
+        upserted++;
+      } catch (e) {
+        failed++;
+        console.error(`[sync] ✗ ${p.Uid}:`, e instanceof Error ? e.message : e);
+      }
+    }
+
+    // Produsele care nu există încă în baza noastră se adaugă imediat, fără să aștepte
+    // cursorul — altfel un produs nou putea sta ascuns un ciclu întreg (11 rulări).
+    const erpUids = (await sql`
+      SELECT cached.product->>'Uid' AS uid
+      FROM api_cache
+      CROSS JOIN LATERAL jsonb_array_elements(api_cache.data::jsonb) AS cached(product)
+      WHERE key = 'products'
+    `) as { uid: string }[];
+    const known = new Set(((await sql`SELECT uid FROM products`) as { uid: string }[]).map((row) => row.uid));
+    const freshUids = erpUids.map((row) => row.uid).filter((uid) => uid && !known.has(uid));
+
+    if (freshUids.length > 0) {
+      const freshRows = (await sql`
+        SELECT cached.product
+        FROM api_cache
+        CROSS JOIN LATERAL jsonb_array_elements(api_cache.data::jsonb) AS cached(product)
+        WHERE key = 'products' AND cached.product->>'Uid' = ANY(${freshUids}::text[])
+      `) as { product: SEProduct }[];
+      console.log(`[sync] Produse noi în ERP: ${freshRows.length} — le adaug imediat`);
+      for (let i = 0; i < freshRows.length; i += BATCH) {
+        await Promise.all(freshRows.slice(i, i + BATCH).map((row) => syncProduct(row.product)));
+      }
+    }
+
+    if (chunkSkipped) {
+      console.log(`[sync] Lista ERP a durat ${Date.now() - t0}ms — bucata ${pos} se procesează la rularea următoare`);
+    } else {
+      for (let i = 0; i < slice.length; i += BATCH) {
+        await Promise.all(slice.slice(i, i + BATCH).map(syncProduct));
+      }
     }
 
     // La finalul ciclului: zero produsele dispărute din API
@@ -240,7 +272,7 @@ async function runSync() {
       console.log(`[sync] produse noi: ${inserted.length}, îmbogățite: ${enriched}`);
     }
 
-    const nextPos = isLastChunk ? 0 : pos + slice.length;
+    const nextPos = chunkSkipped ? pos : isLastChunk ? 0 : pos + slice.length;
     await sql`UPDATE sync_cursor SET pos = ${nextPos} WHERE id = 1`;
 
     console.log(`[sync] ✅ DONE: ${pos}–${pos + slice.length} din ${inStockCount}, upserted: ${upserted}, failed: ${failed}, zeroed: ${zeroed}, ms: ${Date.now() - t0}`);
