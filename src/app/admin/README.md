@@ -6,9 +6,10 @@
 vizibile pe site; câte produse: câutare, grid/list). Permite **schimbarea imaginii** fiecărui produs
 cu una găsită pe net și **scoaterea din stoc**.
 
-Butonul **„Scoate din stoc”** (`POST /api/admin/product-stock`) scrie `depot_stock = 0` direct în DB:
-produsul dispare imediat de pe site și din listă. Nu există un flag de override — următorul sync
-scrie stocul real din ERP, deci produsul reapare singur pe site cu cantitatea nouă (ex. 4 buc).
+Butonul **„Scoate din stoc"** (`POST /api/admin/product-stock`) scrie `depot_stock = 0` direct în DB
+și salvează în `stock_hidden_baseline` cantitatea pe care o raporta ERP-ul în acel moment. Sync-ul
+respectă această referință: cât timp ERP-ul raportează **aceeași** cantitate, produsul rămâne 0 și
+ascuns de pe site; când cantitatea se schimbă (ex. 10 → 4), produsul reapare cu valoarea nouă.
 
 Fluxul butonului „Schimbă imaginea”:
 

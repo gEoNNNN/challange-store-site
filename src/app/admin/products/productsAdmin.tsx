@@ -175,7 +175,7 @@ export default function AdminProducts() {
   }
 
   async function zeroStock(product: AdminProduct) {
-    if (!window.confirm(`Scoți „${product.name}” din stoc? Dispărea de pe site până când sync-ul aduce stocul real din ERP.`)) return;
+    if (!window.confirm(`Scoți „${product.name}” din stoc? Rămâne ascuns pe site până când cantitatea din ERP se schimbă.`)) return;
     setStockUid(product.uid);
     try {
       const response = await fetch("/api/admin/product-stock", {

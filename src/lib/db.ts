@@ -246,6 +246,9 @@ export async function ensureSchema(sql: Sql) {
   await sql`ALTER TABLE products ADD COLUMN IF NOT EXISTS category TEXT`;
   await sql`ALTER TABLE products ADD COLUMN IF NOT EXISTS description TEXT`;
   await sql`ALTER TABLE products ADD COLUMN IF NOT EXISTS image_url TEXT`;
+  // Stocul din ERP la momentul în care produsul a fost scos manual din stoc (butonul din admin).
+  // Cât timp valoarea din ERP rămâne aceeași, sync-ul ține produsul la 0; când se schimbă, scrie noua valoare.
+  await sql`ALTER TABLE products ADD COLUMN IF NOT EXISTS stock_hidden_baseline NUMERIC(12,3)`;
   await sql`CREATE INDEX IF NOT EXISTS idx_products_stock ON products (depot_stock) WHERE depot_stock > 0`;
 }
 

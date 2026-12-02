@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
+import { getDb, ensureSchemaOnce } from "@/lib/db";
 import { isAdminSessionValid } from "@/lib/adminAuth";
 
 export const dynamic = "force-dynamic";
 
 /**
  * Scoate manual un produs din stoc (depot_stock = 0) → dispare de pe site.
- * Nu ținem un flag de override: următorul sync scrie stocul real din ERP,
- * deci produsul reapare singur cu cantitatea nouă (ex. 4).
+ * Salvăm în `stock_hidden_baseline` valoarea pe care o avea produsul: sync-ul ține
+ * produsul la 0 cât timp ERP-ul raportează același număr și îl readuce pe site
+ * doar când numărul se schimbă (ex. 10 → 4), cu valoarea nouă.
  */
 export async function POST(req: NextRequest) {
   if (!isAdminSessionValid(req)) {
@@ -22,9 +23,12 @@ export async function POST(req: NextRequest) {
 
   try {
     const sql = getDb();
+    await ensureSchemaOnce(sql);
     const rows = (await sql`
       UPDATE products
-      SET depot_stock = 0, updated_at = NOW()
+      SET depot_stock = 0,
+          stock_hidden_baseline = COALESCE(stock_hidden_baseline, depot_stock),
+          updated_at = NOW()
       WHERE uid = ${uid}
       RETURNING uid
     `) as { uid: string }[];

@@ -170,7 +170,20 @@ async function runSync() {
                 code            = EXCLUDED.code,
                 price           = EXCLUDED.price,
                 promotion_price = EXCLUDED.promotion_price,
-                depot_stock     = EXCLUDED.depot_stock,
+                -- Produs scos manual din stoc: cât timp ERP-ul raportează aceeași
+                -- cantitate ca la momentul scoaterii, rămâne 0 (ascuns pe site).
+                -- Când cantitatea se schimbă (ex. 10 → 4), apare cu valoarea nouă.
+                depot_stock     = CASE
+                  WHEN products.stock_hidden_baseline IS NULL THEN EXCLUDED.depot_stock
+                  WHEN EXCLUDED.depot_stock = products.stock_hidden_baseline THEN 0
+                  ELSE EXCLUDED.depot_stock
+                END,
+                stock_hidden_baseline = CASE
+                  WHEN products.stock_hidden_baseline IS NOT NULL
+                   AND EXCLUDED.depot_stock = products.stock_hidden_baseline
+                  THEN products.stock_hidden_baseline
+                  ELSE NULL
+                END,
                 brand           = EXCLUDED.brand,
                 category        = EXCLUDED.category,
                 description     = COALESCE(NULLIF(EXCLUDED.description, ''), products.description),
