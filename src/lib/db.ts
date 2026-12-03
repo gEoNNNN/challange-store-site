@@ -251,9 +251,10 @@ export async function ensureSchema(sql: Sql) {
   await sql`ALTER TABLE products ADD COLUMN IF NOT EXISTS stock_hidden_baseline NUMERIC(12,3)`;
   // Produsele sub 35 MDL sunt ascunse pe site; coloana lasă adminul să le aprobe individual.
   await sql`ALTER TABLE products ADD COLUMN IF NOT EXISTS show_below_min_price BOOLEAN NOT NULL DEFAULT FALSE`;
-  // Produsele noi (adăugate de ERP după ce site-ul le cunoștea) numără stocul din toate
-  // depozitele, ca marfa introdusă într-un magazin să apară pe site fără să aștepte transferul.
-  await sql`ALTER TABLE products ADD COLUMN IF NOT EXISTS stock_all_depots BOOLEAN NOT NULL DEFAULT FALSE`;
+  // Când a intrat produsul prima dată în baza noastră (nu data din ERP, care nu se
+  // schimbă la produsele noi adăugate în alte locuri). Din el știm „ce e nou" de acum înainte.
+  await sql`ALTER TABLE products ADD COLUMN IF NOT EXISTS first_seen_at TIMESTAMPTZ`;
+  await sql`UPDATE products SET first_seen_at = '2026-01-01T00:00:00Z' WHERE first_seen_at IS NULL`;
   // Sursa de adevăr pentru „scos manual din stoc": sync-ul nu scrie niciodată aici,
   // deci ascunderile nu se pot pierde, orice s-ar întâmpla cu rândul din `products`.
   await sql`

@@ -6,10 +6,11 @@ import { BsArrowClockwise, BsGraphUp } from "react-icons/bs";
 import styles from "../admin.module.css";
 
 interface Analytics {
-  erp: { total: number; inStock: number; newInWindow: number; notInDb: number; removedFromErp: number };
+  erp: { total: number; inStock: number; newInErp: number; notInDb: number; removedFromErp: number };
   site: {
     total: number;
     visible: number;
+    newInWindow: number;
     hiddenManual: number;
     hiddenByStock: number;
     hiddenByPrice: number;
@@ -20,8 +21,8 @@ interface Analytics {
   days: number;
   missingTotal: number;
   newProducts: {
-    uid: string; name: string; created: string; erpRemain: number; price: number;
-    stock: number; inDb: boolean; hidden: boolean; onSite: boolean;
+    uid: string; name: string; firstSeen: string; createdInErp: string | null;
+    erpRemain: number; price: number; stock: number; inDb: boolean; hidden: boolean; onSite: boolean;
   }[];
   missingFromSite: { uid: string; name: string; erpRemain: number; price: number; stock: number; reason: string }[];
 }
@@ -124,27 +125,31 @@ export default function AdminAnalytics() {
             <Stat label="Pe site" value={data.site.visible} hint="vizibile acum" />
             <Stat label="Scoase manual" value={data.site.hiddenManual} hint="ascunse de admin" />
             <Stat label="În ERP, nu pe site" value={data.missingTotal} hint="cu stoc în program" />
-            <Stat label={`Noi în ${data.days} zile`} value={data.erp.newInWindow} hint="după data creării în ERP" />
+            <Stat label={`Noi în ${data.days} zile`} value={data.site.newInWindow} hint="intrate în baza noastră" />
             <Stat label="Fără descriere" value={data.site.missingDescriptions} />
             <Stat label="Fără imagine" value={data.site.missingImages} />
             <Stat label="În DB, nu în ERP" value={data.erp.removedFromErp} hint="scoase din programă" />
           </div>
 
           <h2 className={styles.cardName} style={{ margin: "18px 0 8px" }}>
-            Produse noi în ERP (ultimele {data.days} zile)
+            Produse noi în baza noastră (ultimele {data.days} zile)
           </h2>
+          <p style={{ ...labelStyle, marginTop: -4, marginBottom: 10 }}>
+            Data primei apariții în DB, nu data din ERP. În ERP apar {data.erp.newInErp} produse create în aceeași perioadă.
+          </p>
           {data.newProducts.length === 0 ? (
             <p className={styles.empty}>
-              Niciun produs creat în ERP în ultimele {data.days} zile. Dacă angajații au adăugat produse,
-              ele nu apar în feedul ERP pe care îl citim (verifică denumirea/departamentul lor în program).
+              Niciun produs nou în baza noastră în ultimele {data.days} zile. De acum înainte, fiecare produs
+              care intră în DB primește data primei apariții și apare aici.
             </p>
           ) : (
             <div style={{ overflowX: "auto", background: "#fff", border: "1px solid #e5eae7", borderRadius: 14 }}>
               <table style={{ width: "100%", borderCollapse: "collapse" }}>
                 <thead>
                   <tr>
-                    <th style={thStyle}>Creat</th>
+                    <th style={thStyle}>Prima apariție</th>
                     <th style={thStyle}>Produs</th>
+                    <th style={thStyle}>Creat în ERP</th>
                     <th style={thStyle}>Stoc ERP</th>
                     <th style={thStyle}>Preț</th>
                     <th style={thStyle}>Stoc site</th>
@@ -154,13 +159,14 @@ export default function AdminAnalytics() {
                 <tbody>
                   {data.newProducts.map((product) => (
                     <tr key={product.uid}>
-                      <td style={tdStyle}>{new Date(product.created).toLocaleDateString("ro-MD")}</td>
+                      <td style={tdStyle}>{new Date(product.firstSeen).toLocaleDateString("ro-MD")}</td>
                       <td style={tdStyle}>{product.name}</td>
+                      <td style={tdStyle}>{product.createdInErp ? new Date(product.createdInErp).toLocaleDateString("ro-MD") : "—"}</td>
                       <td style={tdStyle}>{product.erpRemain}</td>
                       <td style={tdStyle}>{product.price.toFixed(2)}</td>
                       <td style={tdStyle}>{product.stock}</td>
                       <td style={{ ...tdStyle, color: product.onSite ? "#01934a" : "#b45309", fontWeight: 600 }}>
-                        {product.onSite ? "pe site" : product.hidden ? "scos manual" : product.inDb ? "ascuns (stoc/preț)" : "nu e în DB"}
+                        {product.onSite ? "pe site" : product.hidden ? "scos manual" : "ascuns (stoc/preț)"}
                       </td>
                     </tr>
                   ))}

@@ -170,8 +170,8 @@ async function runSync() {
         const imageUrl = media?.image || null;
 
         const rows = (await sql`
-          INSERT INTO products (uid, name, source_name, code, price, promotion_price, depot_stock, brand, category, description, unit_name, has_image, image_url, barcodes, updated_at)
-          VALUES (${p.Uid}, ${normalizedName}, ${sourceName}, ${p.Code ?? null}, ${p.Price ?? 0}, ${p.PromotionPrice ?? 0}, ${center}, ${brand}, ${category}, ${description}, ${p.UnitName ?? null}, ${p.Images?.Image1 === true}, ${imageUrl}, ${JSON.stringify(p.Barcodes ?? [])}, NOW())
+          INSERT INTO products (uid, name, source_name, code, price, promotion_price, depot_stock, brand, category, description, unit_name, has_image, image_url, barcodes, updated_at, first_seen_at)
+          VALUES (${p.Uid}, ${normalizedName}, ${sourceName}, ${p.Code ?? null}, ${p.Price ?? 0}, ${p.PromotionPrice ?? 0}, ${center}, ${brand}, ${category}, ${description}, ${p.UnitName ?? null}, ${p.Images?.Image1 === true}, ${imageUrl}, ${JSON.stringify(p.Barcodes ?? [])}, NOW(), NOW())
           ON CONFLICT (uid) DO UPDATE SET
             name            = EXCLUDED.name,
             source_name     = EXCLUDED.source_name,

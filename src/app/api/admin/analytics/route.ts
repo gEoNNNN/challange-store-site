@@ -15,6 +15,8 @@ interface ErpProduct {
 
 type DbRow = {
   uid: string;
+  name: string;
+  first_seen_at: string | null;
   depot_stock: string;
   price: string;
   promotion_price: string;
@@ -55,13 +57,14 @@ export async function GET(req: NextRequest) {
     const erp: ErpProduct[] = cache[0] ? (JSON.parse(cache[0].data) as ErpProduct[]) : [];
 
     const rows = (await sql`
-      SELECT p.uid, p.depot_stock, p.price, p.promotion_price, p.show_below_min_price,
+      SELECT p.uid, p.name, p.first_seen_at, p.depot_stock, p.price, p.promotion_price, p.show_below_min_price,
              (p.description IS NOT NULL AND p.description <> '') AS has_description,
              (p.image_url IS NOT NULL AND p.image_url <> '') AS has_image,
              EXISTS (SELECT 1 FROM hidden_products h WHERE h.uid = p.uid) AS hidden
       FROM products p
     `) as DbRow[];
     const byUid = new Map(rows.map((row) => [row.uid, row]));
+    const erpProductByUid = new Map(erp.map((product) => [product.Uid, product]));
 
     const [cursor] = (await sql`SELECT pos FROM sync_cursor WHERE id = 1`) as { pos: number }[];
     const [lastSync] = (await sql`SELECT MAX(updated_at) AS at FROM products`) as { at: string | null }[];
@@ -70,22 +73,22 @@ export async function GET(req: NextRequest) {
     const now = Date.now();
     const ageDays = (date: Date) => (now - date.getTime()) / 86_400_000;
 
-    const newProducts = erp
-      .map((product) => ({ product, created: parseErpDate(product.DateCreated) }))
-      .filter((entry) => entry.created !== null && ageDays(entry.created) <= days)
-      .sort((a, b) => (b.created as Date).getTime() - (a.created as Date).getTime())
-      .map(({ product, created }) => {
-        const row = byUid.get(product.Uid);
-        const price = Number(row?.promotion_price ?? 0) > 0 ? Number(row!.promotion_price) : Number(row?.price ?? product.Price ?? 0);
+    const newProducts = rows
+      .filter((row) => row.first_seen_at && ageDays(new Date(row.first_seen_at)) <= days)
+      .sort((a, b) => new Date(b.first_seen_at as string).getTime() - new Date(a.first_seen_at as string).getTime())
+      .map((row) => {
+        const created = parseErpDate(erpProductByUid.get(row.uid)?.DateCreated);
+        const price = Number(row.promotion_price) > 0 ? Number(row.promotion_price) : Number(row.price);
         return {
-          uid: product.Uid,
-          name: product.Name,
-          created: (created as Date).toISOString(),
-          erpRemain: Number(product.Remain) || 0,
+          uid: row.uid,
+          name: row.name,
+          firstSeen: row.first_seen_at as string,
+          createdInErp: created ? created.toISOString() : null,
+          erpRemain: Number(erpProductByUid.get(row.uid)?.Remain ?? 0),
           price,
-          stock: Number(row?.depot_stock ?? 0),
-          inDb: Boolean(row),
-          hidden: Boolean(row?.hidden),
+          stock: Number(row.depot_stock),
+          inDb: true,
+          hidden: row.hidden,
           onSite: visible(row),
         };
       });
@@ -125,13 +128,19 @@ export async function GET(req: NextRequest) {
         erp: {
           total: erp.length,
           inStock: erp.filter((product) => Number(product.Remain) > 0).length,
-          newInWindow: newProducts.length,
+          // Produse cu dată de creare în ERP în interval — informativ, depinde de ce trimite ERP-ul.
+          newInErp: erp.filter((product) => {
+            const created = parseErpDate(product.DateCreated);
+            return created !== null && ageDays(created) <= days;
+          }).length,
           notInDb: erp.filter((product) => !byUid.has(product.Uid)).length,
           removedFromErp: rows.filter((row) => !erpUids.has(row.uid)).length,
         },
         site: {
           total: rows.length,
           visible: siteVisible,
+          // Produse care au intrat prima dată în baza noastră în intervalul ales.
+          newInWindow: newProducts.length,
           hiddenManual: hiddenCount?.n ?? 0,
           hiddenByStock,
           hiddenByPrice,
