@@ -161,7 +161,6 @@ async function runSync() {
         const center = remains
           .filter((x) => x.StockUid === CENTER_DEPOT_UID)
           .reduce((sum, x) => sum + (Number(x.Count) || 0), 0);
-        const total = remains.reduce((sum, x) => sum + (Number(x.Count) || 0), 0);
         const media = MEDIA[p.Uid];
         const sourceName = p.Name.trim();
         const normalizedName = normalizeProductName(sourceName);
@@ -171,8 +170,8 @@ async function runSync() {
         const imageUrl = media?.image || null;
 
         const rows = (await sql`
-          INSERT INTO products (uid, name, source_name, code, price, promotion_price, depot_stock, stock_all_depots, brand, category, description, unit_name, has_image, image_url, barcodes, updated_at)
-          VALUES (${p.Uid}, ${normalizedName}, ${sourceName}, ${p.Code ?? null}, ${p.Price ?? 0}, ${p.PromotionPrice ?? 0}, ${total}, TRUE, ${brand}, ${category}, ${description}, ${p.UnitName ?? null}, ${p.Images?.Image1 === true}, ${imageUrl}, ${JSON.stringify(p.Barcodes ?? [])}, NOW())
+          INSERT INTO products (uid, name, source_name, code, price, promotion_price, depot_stock, brand, category, description, unit_name, has_image, image_url, barcodes, updated_at)
+          VALUES (${p.Uid}, ${normalizedName}, ${sourceName}, ${p.Code ?? null}, ${p.Price ?? 0}, ${p.PromotionPrice ?? 0}, ${center}, ${brand}, ${category}, ${description}, ${p.UnitName ?? null}, ${p.Images?.Image1 === true}, ${imageUrl}, ${JSON.stringify(p.Barcodes ?? [])}, NOW())
           ON CONFLICT (uid) DO UPDATE SET
             name            = EXCLUDED.name,
             source_name     = EXCLUDED.source_name,
@@ -180,10 +179,9 @@ async function runSync() {
             price           = EXCLUDED.price,
             promotion_price = EXCLUDED.promotion_price,
             -- Produs scos manual din stoc: sync-ul NU îl readuce niciodată.
-            -- Rămâne 0 (ascuns pe site) până îl readuci tu din panou („Readu pe site").
+            -- Tabelul hidden_products e sursa de adevăr, deci nu se poate pierde.
             depot_stock = CASE
-              WHEN products.stock_hidden_baseline IS NOT NULL THEN 0
-              WHEN products.stock_all_depots THEN EXCLUDED.depot_stock
+              WHEN EXISTS (SELECT 1 FROM hidden_products h WHERE h.uid = products.uid) THEN 0
               ELSE ${center}
             END,
             brand           = EXCLUDED.brand,

@@ -17,8 +17,8 @@ interface AdminProduct {
   promotion_price: string | number;
   effective_price: string | number;
   depot_stock: string | number;
-  stock_hidden_baseline: string | number | null;
   show_below_min_price: boolean;
+  manually_hidden: boolean;
   image_url: string | null;
   has_image: boolean;
   description_length: number;
@@ -211,7 +211,7 @@ export default function AdminProducts() {
   }
 
   function hiddenReason(product: AdminProduct) {
-    if (product.stock_hidden_baseline !== null) return "scos manual din stoc";
+    if (product.manually_hidden) return "scos manual din stoc";
     if (Number(product.depot_stock) <= 0) return "stoc 0 în ERP";
     return `preț ${Number(product.effective_price).toFixed(0)} lei, sub pragul de 35 lei`;
   }

@@ -15,10 +15,19 @@ referința `stock_hidden_baseline` și setează `show_below_min_price = TRUE`, c
 sub pragul de 35 MDL. Un produs cu 0 în ERP nu poate fi readus (răspunde 409) — apare singur când
 sync-ul aduce stoc.
 
-Butonul **„Scoate din stoc"** (`action: "hide"`, implicit) scrie `depot_stock = 0` și salvează în
-`stock_hidden_baseline` cantitatea pe care o avea produsul în depozitul central. Sync-ul **nu mai
-readuce** produsele ascunse manual — indiferent ce raportează ERP-ul, ele rămân 0 până le readuci
-tu din fila „Ascunse". Așa, o vânzare sau o intrare de marfă nu strica munca din panou.
+A **ascundere** se salvează în tabelul `hidden_products` (`uid`, `hidden_at`, `stock_before`) — sync-ul
+nu scrie niciodată în el, deci produsele ascunse nu se pot pierde, orice s-ar întâmpla cu rândul din
+`products`. „Readu pe site" șterge rândul și reface stocul din `stock_before`.
+
+Sync-ul folosește **doar depozitul central** (Teatrului) pentru stoc; marfa din celelalte magazine nu
+se vinde online. Produsele care există în ERP dar nu încă în baza noastră se adaugă la fiecare rulare,
+imediat (nu așteaptă cursorul), cu descriere și imagine căutate pe net.
+
+## Analitics (`/admin/analytics`)
+
+Compară ERP-ul (din cache-ul sync-ului) cu site-ul: câte produse sunt în programă, câte sunt pe site,
+câte sunt ascunse manual / din lipsă de stoc / din pragul de 35 MDL, produsele noi în ultimele 7/30/90
+zile (după `DateCreated` din ERP) și lista „în ERP cu stoc, dar nu pe site" cu motivul fiecăruia.
 
 Fluxul butonului „Schimbă imaginea”:
 

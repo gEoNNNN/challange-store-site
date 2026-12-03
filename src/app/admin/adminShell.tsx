@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BsBoxSeam, BsImage, BsTag } from "react-icons/bs";
+import { BsBoxSeam, BsGraphUp, BsImage, BsTag } from "react-icons/bs";
 import styles from "./admin.module.css";
 
 export default function AdminShell({ children }: { children: React.ReactNode }) {
@@ -19,6 +19,9 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
         </Link>
         <Link href="/admin/images" className={`${styles.navLink} ${pathname?.startsWith("/admin/images") ? styles.navLinkActive : ""}`}>
           <BsImage size={15} /> Imagini
+        </Link>
+        <Link href="/admin/analytics" className={`${styles.navLink} ${pathname?.startsWith("/admin/analytics") ? styles.navLinkActive : ""}`}>
+          <BsGraphUp size={15} /> Analitics
         </Link>
         <Link href="/produse" className={styles.navLink}>
           <BsTag size={15} /> Site

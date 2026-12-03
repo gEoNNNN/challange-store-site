@@ -254,6 +254,23 @@ export async function ensureSchema(sql: Sql) {
   // Produsele noi (adăugate de ERP după ce site-ul le cunoștea) numără stocul din toate
   // depozitele, ca marfa introdusă într-un magazin să apară pe site fără să aștepte transferul.
   await sql`ALTER TABLE products ADD COLUMN IF NOT EXISTS stock_all_depots BOOLEAN NOT NULL DEFAULT FALSE`;
+  // Sursa de adevăr pentru „scos manual din stoc": sync-ul nu scrie niciodată aici,
+  // deci ascunderile nu se pot pierde, orice s-ar întâmpla cu rândul din `products`.
+  await sql`
+    CREATE TABLE IF NOT EXISTS hidden_products (
+      uid          TEXT PRIMARY KEY,
+      hidden_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      stock_before NUMERIC(12,3) NOT NULL DEFAULT 0
+    )
+  `;
+  // Migrăm ascunderile existente (coloana veche) în tabel, o singură dată.
+  await sql`
+    INSERT INTO hidden_products (uid, hidden_at, stock_before)
+    SELECT uid, COALESCE(updated_at, NOW()), COALESCE(stock_hidden_baseline, 0)
+    FROM products
+    WHERE stock_hidden_baseline IS NOT NULL
+    ON CONFLICT (uid) DO NOTHING
+  `;
   await sql`CREATE INDEX IF NOT EXISTS idx_products_stock ON products (depot_stock) WHERE depot_stock > 0`;
 }
 

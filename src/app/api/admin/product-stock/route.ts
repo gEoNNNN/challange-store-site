@@ -7,11 +7,9 @@ export const dynamic = "force-dynamic";
 /**
  * Ascunde / readuce un produs pe site.
  *
- * `action: "hide"` (implicit) → `depot_stock = 0` și salvăm în `stock_hidden_baseline`
- * cantitatea raportată de ERP: sync-ul ține produsul la 0 cât timp ERP-ul raportează
- * același număr și îl readuce singur pe site când numărul se schimbă (ex. 10 → 4).
- *
- * `action: "show"` → reface stocul din referință și aprobă produsul și sub pragul de preț.
+ * Ascunderea se salvează în tabelul `hidden_products` (sursa de adevăr), deci nu se
+ * pierde niciodată — sync-ul nu scrie în el și nu readuce produsul pe site.
+ * `stock_before` ține stocul din momentul ascunderii, ca „Readu pe site" să-l refacă.
  */
 export async function POST(req: NextRequest) {
   if (!isAdminSessionValid(req)) {
@@ -33,13 +31,15 @@ export async function POST(req: NextRequest) {
     const sql = getDb();
     await ensureSchemaOnce(sql);
 
-    // Scoatere în bloc (selecție din panou): o singură interogare.
+    // Scoatere în bloc (selecție din panou).
     if (uids.length > 0 && action === "hide") {
+      await sql`
+        INSERT INTO hidden_products (uid, stock_before)
+        SELECT uid, depot_stock FROM products WHERE uid = ANY(${uids}::text[])
+        ON CONFLICT (uid) DO NOTHING
+      `;
       const rows = (await sql`
-        UPDATE products
-        SET depot_stock = 0,
-            stock_hidden_baseline = COALESCE(stock_hidden_baseline, depot_stock),
-            updated_at = NOW()
+        UPDATE products SET depot_stock = 0, updated_at = NOW()
         WHERE uid = ANY(${uids}::text[])
         RETURNING uid
       `) as { uid: string }[];
@@ -51,13 +51,21 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === "show") {
-      const current = (await sql`
-        SELECT depot_stock, stock_hidden_baseline FROM products WHERE uid = ${uid} LIMIT 1
-      `) as { depot_stock: string; stock_hidden_baseline: string | null }[];
-      const row = current[0];
-      if (!row) return NextResponse.json({ error: "Produs inexistent." }, { status: 404 });
+      const removed = (await sql`
+        DELETE FROM hidden_products WHERE uid = ${uid} RETURNING stock_before
+      `) as { stock_before: string }[];
+      const product = (await sql`
+        SELECT depot_stock FROM products WHERE uid = ${uid} LIMIT 1
+      `) as { depot_stock: string }[];
+      if (product.length === 0) {
+        return NextResponse.json({ error: "Produs inexistent." }, { status: 404 });
+      }
+      const restore = Math.max(Number(removed[0]?.stock_before ?? 0), Number(product[0].depot_stock) || 0);
       // Fără stoc în ERP nu avem ce afișa; produsul apare singur când ERP-ul raportează unități.
-      if (Number(row.depot_stock) <= 0 && row.stock_hidden_baseline === null) {
+      if (restore <= 0) {
+        if (removed.length > 0) {
+          await sql`INSERT INTO hidden_products (uid, stock_before) VALUES (${uid}, 0) ON CONFLICT (uid) DO NOTHING`;
+        }
         return NextResponse.json(
           { error: "Produsul are 0 în ERP — apare singur pe site când revine stocul." },
           { status: 409 },
@@ -65,26 +73,25 @@ export async function POST(req: NextRequest) {
       }
       await sql`
         UPDATE products
-        SET depot_stock = COALESCE(stock_hidden_baseline, depot_stock),
-            stock_hidden_baseline = NULL,
-            show_below_min_price = TRUE,
-            updated_at = NOW()
+        SET depot_stock = ${restore}, show_below_min_price = TRUE, updated_at = NOW()
         WHERE uid = ${uid}
       `;
       return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
     }
 
-    const rows = (await sql`
-      UPDATE products
-      SET depot_stock = 0,
-          stock_hidden_baseline = COALESCE(stock_hidden_baseline, depot_stock),
-          updated_at = NOW()
-      WHERE uid = ${uid}
+    const inserted = (await sql`
+      INSERT INTO hidden_products (uid, stock_before)
+      SELECT uid, depot_stock FROM products WHERE uid = ${uid}
+      ON CONFLICT (uid) DO NOTHING
       RETURNING uid
     `) as { uid: string }[];
-    if (rows.length === 0) {
-      return NextResponse.json({ error: "Produs inexistent." }, { status: 404 });
+    if (inserted.length === 0) {
+      const exists = (await sql`SELECT 1 FROM products WHERE uid = ${uid} LIMIT 1`) as unknown[];
+      if (exists.length === 0) {
+        return NextResponse.json({ error: "Produs inexistent." }, { status: 404 });
+      }
     }
+    await sql`UPDATE products SET depot_stock = 0, updated_at = NOW() WHERE uid = ${uid}`;
     return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("[api/admin/product-stock]", error);

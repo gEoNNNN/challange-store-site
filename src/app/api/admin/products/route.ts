@@ -14,8 +14,8 @@ type AdminRow = {
   promotion_price: string;
   effective_price: string;
   depot_stock: string;
-  stock_hidden_baseline: string | null;
   show_below_min_price: boolean;
+  manually_hidden: boolean;
   image_url: string | null;
   has_image: boolean;
   description_length: number;
@@ -50,13 +50,14 @@ export async function GET(req: NextRequest) {
 
     // O singură interogare: COUNT(*) OVER () dă totalul, fără un al doilea round-trip.
     const manual = (await sql.query(
-      "SELECT COUNT(*)::int AS n FROM products WHERE stock_hidden_baseline IS NOT NULL"
+      "SELECT COUNT(*)::int AS n FROM hidden_products"
     )) as { n: number }[];
     const rows = (await sql.query(
       `SELECT uid, name, COALESCE(source_name, name) AS source_name, brand, category,
               price, promotion_price,
               CASE WHEN promotion_price > 0 THEN promotion_price ELSE price END AS effective_price,
-              depot_stock, stock_hidden_baseline, show_below_min_price, image_url, has_image,
+              depot_stock, show_below_min_price, image_url, has_image,
+              EXISTS (SELECT 1 FROM hidden_products h WHERE h.uid = products.uid) AS manually_hidden,
               length(COALESCE(description, '')) AS description_length,
               COUNT(*) OVER ()::int AS total
        FROM products ${where}
