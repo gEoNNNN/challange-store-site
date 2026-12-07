@@ -52,7 +52,12 @@ export default function AdminProducts() {
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState<"visible" | "hidden">("visible");
-  const [reason, setReason] = useState<"all" | "stock" | "under" | "manual">("all");
+  const [reasons, setReasons] = useState<string[]>([]);
+  const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
+  const [brandOptions, setBrandOptions] = useState<{ brand: string; count: number }[]>([]);
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
+  const [priceFilter, setPriceFilter] = useState<{ min: number | null; max: number | null }>({ min: null, max: null });
   const [loading, setLoading] = useState(false);
   const [view, setView] = useState<"grid" | "list">("grid");
 
@@ -88,20 +93,24 @@ export default function AdminProducts() {
       if (query) params.set("search", query);
       if (scope === "hidden") {
         params.set("scope", "hidden");
-        if (reason !== "all") params.set("reason", reason);
+        if (reasons.length > 0) params.set("reason", reasons.join(","));
       }
+      selectedBrands.forEach((brand) => params.append("brand", brand));
+      if (priceFilter.min !== null) params.set("minPrice", String(priceFilter.min));
+      if (priceFilter.max !== null) params.set("maxPrice", String(priceFilter.max));
       const response = await fetch(`/api/admin/products?${params}`, { headers: authHeaders(token) });
       if (response.status === 401) { setAuthorized(false); return; }
       const data = await response.json();
       setItems((prev) => (replace ? data.items : [...prev, ...data.items]));
       setTotal(data.total);
       setManualHidden(Number(data.manualHidden ?? 0));
+      if (Array.isArray(data.brands)) setBrandOptions(data.brands);
     } catch {
       setToast({ text: "Nu am putut încărca produsele.", ok: false });
     } finally {
       setLoading(false);
     }
-  }, [query, scope, reason]);
+  }, [query, scope, reasons, selectedBrands, priceFilter, token]);
 
   useEffect(() => {
     if (authorized) loadProducts(0, true);
@@ -213,6 +222,33 @@ export default function AdminProducts() {
       setStockUid(null);
     }
   }
+
+  function toggleReason(value: string) {
+    setReasons((prev) => (prev.includes(value) ? prev.filter((item) => item !== value) : [...prev, value]));
+  }
+
+  function toggleBrand(brand: string) {
+    setSelectedBrands((prev) => (prev.includes(brand) ? prev.filter((item) => item !== brand) : [...prev, brand]));
+  }
+
+  function applyPrice() {
+    const min = minPrice.trim() === "" ? null : Number(minPrice);
+    const max = maxPrice.trim() === "" ? null : Number(maxPrice);
+    setPriceFilter({
+      min: min !== null && Number.isFinite(min) ? min : null,
+      max: max !== null && Number.isFinite(max) ? max : null,
+    });
+  }
+
+  function clearFilters() {
+    setReasons([]);
+    setSelectedBrands([]);
+    setMinPrice("");
+    setMaxPrice("");
+    setPriceFilter({ min: null, max: null });
+  }
+
+  const filtersActive = reasons.length > 0 || selectedBrands.length > 0 || priceFilter.min !== null || priceFilter.max !== null;
 
   function hiddenReason(product: AdminProduct) {
     if (product.manually_hidden) return "scos manual din stoc";
@@ -339,27 +375,60 @@ export default function AdminProducts() {
           </>
         )}
         <div className={styles.viewToggle}>
-          <button className={`${styles.viewBtn} ${scope === "visible" ? styles.viewBtnActive : ""}`} onClick={() => { setScope("visible"); setReason("all"); }}>
+          <button className={`${styles.viewBtn} ${scope === "visible" ? styles.viewBtnActive : ""}`} onClick={() => { setScope("visible"); setReasons([]); }}>
             Pe site
           </button>
-          <button className={`${styles.viewBtn} ${scope === "hidden" ? styles.viewBtnActive : ""}`} onClick={() => { setScope("hidden"); setReason("all"); }}>
+          <button className={`${styles.viewBtn} ${scope === "hidden" ? styles.viewBtnActive : ""}`} onClick={() => { setScope("hidden"); setReasons([]); }}>
             Ascunse
           </button>
         </div>
         {scope === "hidden" && (
           <div className={styles.viewToggle}>
-            {([
-              { id: "all", label: "Toate" },
+            {[
               { id: "stock", label: "Cu stoc" },
               { id: "under", label: "Sub 35 lei" },
               { id: "manual", label: "Scoase manual" },
-            ] as const).map((option) => (
+            ].map((option) => (
               <button
                 key={option.id}
-                className={`${styles.viewBtn} ${reason === option.id ? styles.viewBtnActive : ""}`}
-                onClick={() => setReason(option.id)}
+                className={`${styles.viewBtn} ${reasons.includes(option.id) ? styles.viewBtnActive : ""}`}
+                onClick={() => toggleReason(option.id)}
               >
                 {option.label}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className={styles.filterRow}>
+          <input
+            className={styles.priceInput}
+            placeholder="Preț min"
+            inputMode="decimal"
+            value={minPrice}
+            onChange={(event) => setMinPrice(event.target.value)}
+            onKeyDown={(event) => { if (event.key === "Enter") applyPrice(); }}
+          />
+          <span className={styles.total}>–</span>
+          <input
+            className={styles.priceInput}
+            placeholder="Preț max"
+            inputMode="decimal"
+            value={maxPrice}
+            onChange={(event) => setMaxPrice(event.target.value)}
+            onKeyDown={(event) => { if (event.key === "Enter") applyPrice(); }}
+          />
+          <button className={styles.logout} onClick={applyPrice}>Aplică preț</button>
+          {filtersActive && <button className={styles.logout} onClick={clearFilters}>Curăță filtrele</button>}
+        </div>
+        {brandOptions.length > 0 && (
+          <div className={styles.brandBox}>
+            {brandOptions.map(({ brand, count }) => (
+              <button
+                key={brand}
+                className={`${styles.brandChip} ${selectedBrands.includes(brand) ? styles.brandChipActive : ""}`}
+                onClick={() => toggleBrand(brand)}
+              >
+                {brand} ({count})
               </button>
             ))}
           </div>
