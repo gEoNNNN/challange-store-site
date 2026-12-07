@@ -42,6 +42,14 @@ export async function GET(req: NextRequest) {
 
     const values: unknown[] = [];
     const conditions = [scope === "hidden" ? `NOT ${VISIBLE}` : VISIBLE];
+    // Filtre doar pentru lista de ascunse (nu schimbă nimic în bază, doar interogarea).
+    const reason = scope === "hidden" ? (req.nextUrl.searchParams.get("reason") ?? "") : "";
+    if (reason === "stock") conditions.push("depot_stock > 0");
+    else if (reason === "under") {
+      conditions.push("(CASE WHEN promotion_price > 0 THEN promotion_price ELSE price END) < 35 AND NOT show_below_min_price");
+    } else if (reason === "manual") {
+      conditions.push("EXISTS (SELECT 1 FROM hidden_products h WHERE h.uid = products.uid)");
+    }
     if (search) {
       values.push(`%${search}%`);
       conditions.push(`(name ILIKE $1 OR COALESCE(source_name, '') ILIKE $1 OR COALESCE(brand, '') ILIKE $1)`);

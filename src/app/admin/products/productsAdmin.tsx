@@ -52,6 +52,7 @@ export default function AdminProducts() {
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState<"visible" | "hidden">("visible");
+  const [reason, setReason] = useState<"all" | "stock" | "under" | "manual">("all");
   const [loading, setLoading] = useState(false);
   const [view, setView] = useState<"grid" | "list">("grid");
 
@@ -85,7 +86,10 @@ export default function AdminProducts() {
     try {
       const params = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(nextOffset) });
       if (query) params.set("search", query);
-      if (scope === "hidden") params.set("scope", "hidden");
+      if (scope === "hidden") {
+        params.set("scope", "hidden");
+        if (reason !== "all") params.set("reason", reason);
+      }
       const response = await fetch(`/api/admin/products?${params}`, { headers: authHeaders(token) });
       if (response.status === 401) { setAuthorized(false); return; }
       const data = await response.json();
@@ -97,7 +101,7 @@ export default function AdminProducts() {
     } finally {
       setLoading(false);
     }
-  }, [query, scope]);
+  }, [query, scope, reason]);
 
   useEffect(() => {
     if (authorized) loadProducts(0, true);
@@ -335,13 +339,31 @@ export default function AdminProducts() {
           </>
         )}
         <div className={styles.viewToggle}>
-          <button className={`${styles.viewBtn} ${scope === "visible" ? styles.viewBtnActive : ""}`} onClick={() => setScope("visible")}>
+          <button className={`${styles.viewBtn} ${scope === "visible" ? styles.viewBtnActive : ""}`} onClick={() => { setScope("visible"); setReason("all"); }}>
             Pe site
           </button>
-          <button className={`${styles.viewBtn} ${scope === "hidden" ? styles.viewBtnActive : ""}`} onClick={() => setScope("hidden")}>
+          <button className={`${styles.viewBtn} ${scope === "hidden" ? styles.viewBtnActive : ""}`} onClick={() => { setScope("hidden"); setReason("all"); }}>
             Ascunse
           </button>
         </div>
+        {scope === "hidden" && (
+          <div className={styles.viewToggle}>
+            {([
+              { id: "all", label: "Toate" },
+              { id: "stock", label: "Cu stoc" },
+              { id: "under", label: "Sub 35 lei" },
+              { id: "manual", label: "Scoase manual" },
+            ] as const).map((option) => (
+              <button
+                key={option.id}
+                className={`${styles.viewBtn} ${reason === option.id ? styles.viewBtnActive : ""}`}
+                onClick={() => setReason(option.id)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        )}
         <div className={styles.viewToggle}>
           <button className={`${styles.viewBtn} ${view === "grid" ? styles.viewBtnActive : ""}`} onClick={() => setView("grid")} aria-label="Grid">
             <BsGrid3X3Gap size={16} />
