@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
 // Analiză read-only: propune o categorie corectă pentru fiecare produs, după nume,
 // brand, ambalaj și descriere. NU scrie în baza de date — doar raportează și scrie un CSV.
 // Rulare: node --env-file=.env.local scripts/reclassify-preview.js

@@ -152,15 +152,95 @@ export function normalizeProductName(sourceName: string) {
   return name;
 }
 
-export function inferProductCategory(sourceName: string) {
-  const value = decodeProductText(sourceName).toLowerCase();
-  if (/\b(ramen|noodles?|buldak|tangle|udon|yakisoba|instant\s+pasta)\b/.test(value)) return "Instant & Ramen";
-  if (/\b(chips?|crisps?|pringles|takis|lays?|cheetos|cheez[\s-]*it|popcorn|pretzels?|snacks?)\b/.test(value)) return "Snacks & Chips";
-  if (/\b(biscuits?|cookies?|oreo|wafers?|waffles?|toast['’]?em|pop[\s-]*tarts?|cakes?|croissants?|crackers?)\b/.test(value)) return "Biscuiți";
-  if (/\b(drinks?|soda|cola|lemonade|juice|tea|ramune|root\s+beer|energy|hydration|coffee|latte)\b/.test(value) || /\b(7up|fanta|pepsi|arizona|calypso|bundaberg|mogu\s+mogu)\b/.test(value)) return "Băuturi";
-  if (/\b(gummies|gummy|gum|jelly|jellies|peelerz|haribo|fruit\s+chews?)\b/.test(value)) return "Gumă & Jeleuri";
-  if (/\b(chocolate|choco|cocoa|cacao|hershey['’]?s|cadbury|reese['’]?s|kit\s*kat|twix|snickers|bounty|aero|butterfinger)\b/.test(value)) return "Ciocolată";
-  return "Bomboane";
+const CATEGORY_ORDER = ["Instant & Ramen", "Ciocolată", "Gumă & Jeleuri", "Snacks & Chips", "Băuturi", "Bomboane"];
+
+const CATEGORY_HOMOGLYPHS: Record<string, string> = {
+  а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ж: "zh", з: "z", и: "i", й: "y", к: "k", л: "l",
+  м: "m", н: "n", о: "o", п: "p", р: "p", с: "c", т: "t", у: "y", ф: "f", х: "h", ц: "ts", ч: "ch",
+  ш: "sh", щ: "sch", ъ: "", ы: "y", ь: "", э: "e", ю: "yu", я: "ya", ё: "e", і: "i", ї: "i", є: "e", ґ: "g",
+};
+
+const DRINK_BRANDS =
+  /^(coca[\s-]?cola|pepsi|fanta|sprite|7up|dr\.?\s*pepper|vimto|bundaberg|arizona|calypso|mogu\s*mogu|monster|red\s*bull|prime|tango|jones|quenched|x2|a&w|aw\b|day'?s|hata|caffe\s*bene|cinnabon|bumble|madam\s*hong)\b/i;
+
+/** Text normalizat pentru clasificare: fără entități HTML, fără homoglife chirilice/OCR. */
+function normalizeForCategory(value: string) {
+  const text = decodeProductText(value)
+    .replace(/[\u2010\u2011\u2012\u2013]/g, "-")
+    .toLowerCase();
+  return [...text].map((char) => CATEGORY_HOMOGLYPHS[char] ?? char).join("")
+    .replace(/\blce\b/g, "ice")
+    .replace(/\blced\b/g, "iced");
+}
+
+/**
+ * Categoria se decide prin punctaj pe mai multe semnale (nume + brand), nu pe prima
+ * potrivire — altfel „Coffee and Caramel Milk Chocolate" ajungea la băuturi.
+ * Nu există categoria „Biscuiți": biscuiții merg la Ciocolată dacă au ciocolată în
+ * nume, altfel la Snacks & Chips.
+ */
+export function inferProductCategory(sourceName: string, suppliedBrand?: string | null) {
+  const text = ` ${normalizeForCategory(sourceName)} `;
+  const brand = String(suppliedBrand ?? "");
+  const scores: Record<string, number> = {
+    "Instant & Ramen": 0,
+    "Ciocolată": 0,
+    "Gumă & Jeleuri": 0,
+    "Snacks & Chips": 0,
+    "Băuturi": 0,
+    "Bomboane": 0,
+  };
+  const count = (patterns: RegExp[]) => patterns.filter((re) => re.test(text)).length;
+
+  if (/\b\d+(?:[.,]\d+)?\s*(?:ml|cl|l)\b/.test(text)) scores["Băuturi"] += 5;
+
+  scores["Băuturi"] += 3 * count([
+    /\b(cola|sodas?|lemonades?|juices?|nectars?|drinks?|băutur|beverages?|energy|energizant|hydration|water|apă|sparkling|tonic|mojito|slush|smoothies?|frappes?|root\s*beers?|ginger\s*ales?)\b/,
+    /\b(fanta|sprite|pepsi|7up|coca[- ]?cola|arizona|calypso|bundaberg|mogu\s*mogu|vimto|dr\.?\s*pepper|red\s*bull|prime|tango|jones|quenched|x2)\b/,
+    /\b(day'?s\s+(?:grape|orange|pineapple|apple|lemon|cherry|peach|strawberry)|hata|caffe\s*bene|cinnabon|bumble|madam\s*hong)\b/,
+  ]);
+  if (
+    /\b(iced\s+tea|ice[- ]tea|black\s+tea|green\s+tea|ceai|tea\b|coffee|latte|mocha|cappuccino|bubble\s+tea)\b/.test(text) &&
+    !/\b(gumm|jelly|chocolate|ciocolat|cookie|biscuit|cake|wax)\b/.test(text)
+  ) {
+    scores["Băuturi"] += 3;
+  }
+  if (DRINK_BRANDS.test(brand)) scores["Băuturi"] += 3;
+
+  scores["Ciocolată"] += 2 * count([
+    /\b(chocolate|ciocolat|choco|cocoa|cacao|pralines?|pralin|truffles?|trufe|ganache|nutella|kinder|snickers|twix|kit\s*kat|bounty|mars\b|milky\s*way|maltesers?|toblerone|cadbury|hershey|reese|ferrero|lindt|after\s*eight|m&m|aero\b|fudge)\b/,
+  ]);
+
+  scores["Gumă & Jeleuri"] += 2 * count([
+    /\b(gummies?|gummy|jellies?|jelly|jeleu|peelerz|haribo|marshmallows?|bezele|licorice|liquorice|chews?|chewy|taffy|bubble\s*gums?|gums?|gumă|jelly\s*beans|belts?)\b/,
+  ]);
+
+  scores["Bomboane"] += 2 * count([
+    /\b(candy|sweets|bonbons?|bomboane|pastille|drops?|lollipops?|lollies?|popping|fizzy|sherbet|sours?|supersour|wax|dip(?:s|&licks?))\b/,
+  ]);
+
+  scores["Snacks & Chips"] += 2 * count([
+    /\b(chips?|chipsuri|crisps?|pringles|lay'?s|lays|cheetos|doritos|takis|cheez[\s-]*its?|popcor|pretzels?|nuts?|peanuts?|pistachios?|cashews?|nachos|tortilla|snacks?|jerky|seaweed|stripz|crackers?)\b/,
+  ]);
+
+  scores["Instant & Ramen"] += 3 * count([
+    /\b(ramen|noodles?|buldak|tangle|udon|yakisoba|instant\s*pasta|pasta)\b/,
+  ]);
+
+  // Biscuiții nu mai au categorie proprie.
+  const biscuitScore = 2 * count([
+    /\b(biscuits?|biscuiți|cookies?|oreo|wafers?|waffles?|toast'?em|pop[\s-]*tarts?|cakes?|croissants?|brownies?|donuts?|muffins?)\b/,
+  ]);
+
+  const winner = CATEGORY_ORDER.reduce((best, category) =>
+    scores[category] > scores[best] ? category : best
+  );
+  const hasOtherSignal = CATEGORY_ORDER.some((category) => scores[category] > 0);
+
+  if (biscuitScore > 0 && biscuitScore >= scores[winner]) {
+    return scores["Ciocolată"] > 0 ? "Ciocolată" : "Snacks & Chips";
+  }
+  return hasOtherSignal ? winner : "Bomboane";
 }
 
 export function inferProductBrand(sourceName: string, suppliedBrand?: string | null) {
