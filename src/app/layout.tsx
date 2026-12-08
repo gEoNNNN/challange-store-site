@@ -37,12 +37,14 @@ export const metadata: Metadata = {
     template: "%s | Challenge Store Moldova",
   },
   description:
-    "Magazin de dulciuri exotice, snacks-uri și băuturi importate în Chișinău: Lay's, Nerds, Reese's, Arizona, Oreo din SUA, Japonia și Coreea. Livrare rapidă în Chișinău și în toată Moldova. Comandă online!",
+    "Dulciuri exotice, snacks-uri și băuturi importate din SUA, Japonia și Coreea. Livrare în 24h în Chișinău și în toată Moldova. Comandă online!",
   keywords: [
     "dulciuri exotice Chișinău",
     "dulciuri americane Moldova",
     "snacks-uri importate Chișinău",
     "magazin dulciuri importate Moldova",
+    "Challenge Store Moldova",
+    "challengestore.md",
     "Lay's Moldova",
     "Nerds Moldova",
     "Reese's Chișinău",
@@ -58,18 +60,20 @@ export const metadata: Metadata = {
     "снеки Кишинев доставка",
   ],
   applicationName: "Challenge Store",
+  icons: {
+    icon: [
+      { url: "/img/icon-512.png", sizes: "512x512", type: "image/png" },
+      { url: "/img/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/favicon.ico", sizes: "any" },
+    ],
+    apple: [{ url: "/img/icon-192.png", sizes: "192x192", type: "image/png" }],
+  },
   authors: [{ name: "CG CAPITAL TRADING S.R.L." }],
   creator: "Challenge Store",
   publisher: "CG CAPITAL TRADING S.R.L.",
   formatDetection: { telephone: true, email: true, address: true },
   alternates: {
     canonical: "/",
-    languages: {
-      "ro-MD": "/",
-      "ru-MD": "/",
-      en: "/",
-      "x-default": "/",
-    },
   },
   openGraph: {
     type: "website",
@@ -78,15 +82,15 @@ export const metadata: Metadata = {
     title:
       "Challenge Store — Dulciuri Exotice și Snacks-uri Importate în Chișinău",
     description:
-      "Lay's, Nerds, Reese's, Arizona, Oreo și alte branduri internaționale — importate direct și livrate rapid în Chișinău și în toată Moldova.",
+      "Dulciuri exotice, snacks-uri și băuturi importate din SUA, Japonia și Coreea. Livrare în 24h în Chișinău și în toată Moldova.",
     locale: "ro_MD",
     alternateLocale: ["ru_MD", "en_US"],
     images: [
       {
-        url: "/img/logo alb.png",
+        url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: "Challenge Store — Dulciuri Exotice Moldova",
+        alt: "Challenge Store — Dulciuri exotice și snacks-uri importate în Chișinău",
       },
     ],
   },
@@ -95,7 +99,7 @@ export const metadata: Metadata = {
     title: "Challenge Store — Dulciuri Exotice în Chișinău, Moldova",
     description:
       "Snacks-uri și dulciuri importate din SUA, Japonia, Coreea. Livrare în toată Moldova.",
-    images: ["/img/logo alb.png"],
+    images: ["/og-image.png"],
   },
   robots: isSiteLocked()
     ? { index: false, follow: false }
@@ -122,7 +126,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
-  themeColor: "#0c1a12",
+  themeColor: "#01934A",
 };
 
 export default function RootLayout({

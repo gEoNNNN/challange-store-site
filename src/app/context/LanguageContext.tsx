@@ -33,6 +33,11 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  // Limba declarată în HTML trebuie să urmeze limba aleasă (SEO + accesibilitate).
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
+
   function setLocale(l: Locale) {
     setLocaleState(l);
     localStorage.setItem(STORAGE_KEY, l);

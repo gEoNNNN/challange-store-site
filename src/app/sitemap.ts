@@ -1,41 +1,52 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "../lib/site";
 import { isSiteLocked } from "../lib/siteLock";
-import { PRODUCTS } from "./produse/productsData";
+import { getDb } from "../lib/db";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+// Sitemap-ul se regenerează la fiecare oră (produsele se schimbă din ERP).
+export const revalidate = 3600;
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // An empty sitemap while the site is locked; crawlers must not find gated URLs.
   if (isSiteLocked()) return [];
 
-  const now = new Date();
-
   const staticRoutes: MetadataRoute.Sitemap = [
-    { url: SITE_URL, lastModified: now, changeFrequency: "weekly", priority: 1 },
-    { url: `${SITE_URL}/produse`, lastModified: now, changeFrequency: "daily", priority: 0.9 },
-    { url: `${SITE_URL}/despre`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
-    { url: `${SITE_URL}/recenzii`, lastModified: now, changeFrequency: "weekly", priority: 0.7 },
+    { url: SITE_URL, changeFrequency: "weekly", priority: 1 },
+    { url: `${SITE_URL}/produse`, changeFrequency: "daily", priority: 0.9 },
+    { url: `${SITE_URL}/despre`, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${SITE_URL}/recenzii`, changeFrequency: "weekly", priority: 0.7 },
     {
       url: `${SITE_URL}/termeni-si-conditii`,
-      lastModified: now,
       changeFrequency: "yearly",
       priority: 0.3,
     },
     {
       url: `${SITE_URL}/politica-de-confidentialitate`,
-      lastModified: now,
       changeFrequency: "yearly",
       priority: 0.3,
     },
   ];
 
-  const productRoutes: MetadataRoute.Sitemap = PRODUCTS.filter(
-    (p) => p.inStock
-  ).map((p) => ({
-    url: `${SITE_URL}/produse/${p.id}`,
-    lastModified: now,
-    changeFrequency: "daily",
-    priority: 0.8,
-  }));
+  try {
+    const sql = getDb();
+    // Exact aceleași reguli de vizibilitate ca pe site (stoc + prag de preț).
+    const rows = (await sql.query(
+      `SELECT uid FROM products
+       WHERE depot_stock > 0
+         AND ((CASE WHEN promotion_price > 0 THEN promotion_price ELSE price END) >= 35 OR show_below_min_price)
+       ORDER BY uid`
+    )) as { uid: string }[];
 
-  return [...staticRoutes, ...productRoutes];
+    const productRoutes: MetadataRoute.Sitemap = rows.map((row) => ({
+      url: `${SITE_URL}/produse/${row.uid}`,
+      changeFrequency: "daily",
+      priority: 0.8,
+    }));
+
+    return [...staticRoutes, ...productRoutes];
+  } catch (error) {
+    // Dacă baza nu răspunde la generare, trimitem măcar paginile statice.
+    console.error("[sitemap] produsele nu au putut fi citite:", error);
+    return staticRoutes;
+  }
 }
