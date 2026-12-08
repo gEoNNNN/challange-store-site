@@ -79,6 +79,87 @@
   font-size: 14px;
 }
 
+/* ── test notificări / comandă 1 MDL ─────────────────── */
+.testPanel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border: 1px dashed #e3b3bd;
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 16px;
+}
+
+.testTitle {
+  font-weight: 800;
+  color: #b3122f;
+  font-size: 14px;
+  margin-right: 4px;
+}
+
+.testInput {
+  width: 240px;
+  max-width: 100%;
+  padding: 9px 11px;
+  border: 1px solid #d5dbd8;
+  border-radius: 10px;
+  font-size: 14px;
+  background: #fff;
+  color: #2b2b2b;
+}
+
+.testBtn,
+.testBtnDanger {
+  border-radius: 9px;
+  padding: 9px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.testBtn {
+  border: 1px solid #01934a;
+  background: #fff;
+  color: #01934a;
+}
+
+.testBtn:hover {
+  background: #01934a;
+  color: #fff;
+}
+
+.testBtnDanger {
+  border: 1px solid #b3122f;
+  background: #b3122f;
+  color: #fff;
+}
+
+.testBtnDanger:hover { background: #8e1230; }
+
+.testBtn:disabled,
+.testBtnDanger:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.testHint {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 12px;
+  color: #6b7280;
+  line-height: 1.4;
+}
+
+.testNotice {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #b3122f;
+}
+
 .logout {
   border: 1px solid #d5dbd8;
   background: #fff;

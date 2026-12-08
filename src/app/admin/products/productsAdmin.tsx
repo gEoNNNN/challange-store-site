@@ -73,6 +73,9 @@ export default function AdminProducts() {
   const [manualHidden, setManualHidden] = useState(0);
   const [bulkBusy, setBulkBusy] = useState(false);
   const [toast, setToast] = useState<{ text: string; ok: boolean } | null>(null);
+  const [testEmail, setTestEmail] = useState("");
+  const [testBusy, setTestBusy] = useState(false);
+  const [testNotice, setTestNotice] = useState("");
 
   useEffect(() => {
     fetch("/api/admin/products?limit=1", { credentials: "same-origin" })
@@ -227,6 +230,68 @@ export default function AdminProducts() {
     }
   }
 
+  async function sendTestNotification() {
+    if (!testEmail.trim()) {
+      setTestNotice("Introdu un email pentru test.");
+      return;
+    }
+    setTestBusy(true);
+    setTestNotice("");
+    try {
+      const response = await fetch("/api/admin/test-notification", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders(token) },
+        body: JSON.stringify({ email: testEmail.trim() }),
+      });
+      if (response.status === 401) { setAuthorized(false); return; }
+      const data = await response.json();
+      if (!response.ok) {
+        setTestNotice(data.error ?? "Testul nu a putut fi trimis.");
+        return;
+      }
+      setTestNotice(
+        data.ok
+          ? "Test trimis: email + Telegram."
+          : `Trimis parțial. Eșuate: ${(data.failures ?? []).join(", ")} — vezi logurile din Vercel.`,
+      );
+    } catch {
+      setTestNotice("Testul nu a putut fi trimis.");
+    } finally {
+      setTestBusy(false);
+    }
+  }
+
+  async function createTestOrder() {
+    if (!testEmail.trim()) {
+      setTestNotice("Introdu un email ca să primești confirmarea.");
+      return;
+    }
+    if (!window.confirm(
+      "Se creează o comandă reală de 1 MDL (fără livrare) și te trimit la plata maib. Stocul unui produs scade cu 1. Continui?",
+    )) return;
+
+    setTestBusy(true);
+    setTestNotice("");
+    try {
+      const response = await fetch("/api/admin/test-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders(token) },
+        body: JSON.stringify({ email: testEmail.trim() }),
+      });
+      if (response.status === 401) { setAuthorized(false); return; }
+      const data = await response.json();
+      if (!response.ok || !data.checkoutUrl) {
+        setTestNotice(data.error ?? "Comanda de test nu a putut fi creată.");
+        return;
+      }
+      window.location.href = data.checkoutUrl;
+    } catch {
+      setTestNotice("Comanda de test nu a putut fi creată.");
+    } finally {
+      setTestBusy(false);
+    }
+  }
+
   async function toggleTag(product: AdminProduct, tag: string, active: boolean) {
     setTagUid(product.uid);
     try {
@@ -249,7 +314,8 @@ export default function AdminProducts() {
     }
   }
 
-  function toggleReason(value: string) {    setReasons((prev) => (prev.includes(value) ? prev.filter((item) => item !== value) : [...prev, value]));
+  function toggleReason(value: string) {
+    setReasons((prev) => (prev.includes(value) ? prev.filter((item) => item !== value) : [...prev, value]));
   }
 
   function toggleBrand(brand: string) {
@@ -361,6 +427,27 @@ export default function AdminProducts() {
           <button className={styles.logout} onClick={logout}>Ieșire</button>
         </div>
       </header>
+
+      <div className={styles.testPanel}>
+        <span className={styles.testTitle}>Test</span>
+        <input
+          className={styles.testInput}
+          type="email"
+          placeholder="Email pentru test"
+          value={testEmail}
+          onChange={(event) => setTestEmail(event.target.value)}
+        />
+        <button className={styles.testBtn} onClick={sendTestNotification} disabled={testBusy}>
+          Trimite test email + Telegram
+        </button>
+        <button className={styles.testBtnDanger} onClick={createTestOrder} disabled={testBusy}>
+          Comandă test 1 MDL (card)
+        </button>
+        <p className={styles.testHint}>
+          Testul de notificări nu creează comandă. Comanda de 1 MDL creează o comandă reală, scade stocul cu 1 și te duce la plata maib.
+        </p>
+        {testNotice && <p className={styles.testNotice}>{testNotice}</p>}
+      </div>
 
       <div className={styles.toolbar}>
         <div className={styles.searchWrap}>
