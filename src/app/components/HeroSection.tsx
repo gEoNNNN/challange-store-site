@@ -4,34 +4,72 @@ import Link from "next/link";
 import { useTranslations } from "../context/LanguageContext";
 import styles from "../page.module.css";
 
+const category = (name: string) => `/produse?category=${encodeURIComponent(name)}`;
+
 export default function HeroSection() {
   const t = useTranslations();
+
+  const cards = [
+    {
+      label: t.hero.cardSweets,
+      img: "/img/dulciuri.png",
+      href: `${category("Bomboane")}&category=${encodeURIComponent("Ciocolată")}&category=${encodeURIComponent("Gumă & Jeleuri")}`,
+    },
+    {
+      label: t.hero.cardSnacks,
+      img: "/img/snacks.png",
+      href: category("Snacks & Chips"),
+    },
+    {
+      label: t.hero.cardDrinks,
+      img: "/img/bauturi.png",
+      href: category("Băuturi"),
+    },
+    {
+      label: t.hero.cardGifts,
+      img: "/img/cadouri.png",
+      href: "/cadouri",
+    },
+  ];
+
   return (
     <section className={styles.hero}>
-      <div className={styles.heroLeft}>
-        <h1>
-          {t.hero.titleLine1}<br />
-          <span className={styles.accent}>{t.hero.titleLine2}</span>
-          <br />
-          {t.hero.titleLine3}
-        </h1>
-        <p>{t.hero.desc}</p>
-        <div className={styles.heroBtns}>
-          <Link className={`${styles.btnPrimary} snowCap`} href="/produse">{t.hero.ctaBuy}</Link>
-          <Link className={styles.btnSecondary} href="/produse">{t.hero.ctaView}</Link>
+      <div className={styles.heroPanel}>
+        <div className={styles.heroText}>
+          <h1>
+            {t.hero.titleLine1}
+            <br />
+            {t.hero.titleLine2}
+            <br />
+            <span className={styles.heroAccent}>{t.hero.titleLine3}</span>
+          </h1>
+          <p>{t.hero.desc}</p>
+          <Link className={styles.heroCta} href="/produse">
+            {t.hero.ctaBuy} <span aria-hidden="true">→</span>
+          </Link>
+        </div>
+        <div className={styles.heroMedia}>
+          <Image
+            src="/img/hero.jpg"
+            alt={t.hero.titleLine3}
+            fill
+            sizes="(max-width: 960px) 100vw, 48vw"
+            className={styles.heroImg}
+            priority
+          />
         </div>
       </div>
-      <div className={styles.heroRight}>
-        <div className={styles.aura} aria-hidden="true" />
-        <Image
-          src="/img/candypack.png"
-          alt="Pachet cu bomboane importate"
-          width={900}
-          height={900}
-          className={styles.candyImg}
-          priority
-        />
-      </div>
+
+      <nav className={styles.heroCards} aria-label={t.hero.cardSweets}>
+        {cards.map((card) => (
+          <Link key={card.href} href={card.href} className={styles.heroCard}>
+            <span className={styles.heroCardImg}>
+              <Image src={card.img} alt={card.label} fill sizes="(max-width: 700px) 50vw, 25vw" className={styles.heroCardImgEl} />
+            </span>
+            <span className={styles.heroCardLabel}>{card.label}</span>
+          </Link>
+        ))}
+      </nav>
     </section>
   );
 }

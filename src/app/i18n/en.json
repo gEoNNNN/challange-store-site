@@ -8,12 +8,16 @@
     "order": "Order"
   },
   "hero": {
-    "titleLine1": "Discover",
-    "titleLine2": "International",
-    "titleLine3": "Flavors",
-    "desc": "Challenge Store brings to the Republic of Moldova the most beloved international brands — KitKat, Snickers, Kinder, Haribo, Oreo, Coca-Cola, Fanta and many more. Available in our stores in Chișinău and through fast delivery to your door.",
-    "ctaBuy": "Buy now",
-    "ctaView": "View products"
+    "titleLine1": "Christmas",
+    "titleLine2": "tastes like",
+    "titleLine3": "a surprise",
+    "desc": "Gift boxes, Advent calendars and Christmas sweets.",
+    "ctaBuy": "See the Christmas collection",
+    "ctaView": "View products",
+    "cardSweets": "Sweets",
+    "cardSnacks": "Snacks",
+    "cardDrinks": "Drinks",
+    "cardGifts": "Gift boxes"
   },
   "productsSection": {
     "label": "Christmas collection",

@@ -113,6 +113,17 @@ export default function ProduseePage() {
     return () => media.removeEventListener("change", sync);
   }, []);
 
+  // Filtrele pot veni din link (cardurile din hero: /produse?category=Băuturi).
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const categories = params.getAll("category").filter(Boolean);
+    const brands = params.getAll("brand").filter(Boolean);
+    const term = params.get("search");
+    if (categories.length > 0) setSelCategories(categories);
+    if (brands.length > 0) setSelBrands(brands);
+    if (term) setSearch(term);
+  }, []);
+
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
