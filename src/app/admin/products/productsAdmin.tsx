@@ -261,37 +261,6 @@ export default function AdminProducts() {
     }
   }
 
-  async function createTestOrder() {
-    if (!testEmail.trim()) {
-      setTestNotice("Introdu un email ca să primești confirmarea.");
-      return;
-    }
-    if (!window.confirm(
-      "Se creează o comandă reală de 1 MDL (fără livrare) și te trimit la plata maib. Stocul unui produs scade cu 1. Continui?",
-    )) return;
-
-    setTestBusy(true);
-    setTestNotice("");
-    try {
-      const response = await fetch("/api/admin/test-order", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...authHeaders(token) },
-        body: JSON.stringify({ email: testEmail.trim() }),
-      });
-      if (response.status === 401) { setAuthorized(false); return; }
-      const data = await response.json();
-      if (!response.ok || !data.checkoutUrl) {
-        setTestNotice(data.error ?? "Comanda de test nu a putut fi creată.");
-        return;
-      }
-      window.location.href = data.checkoutUrl;
-    } catch {
-      setTestNotice("Comanda de test nu a putut fi creată.");
-    } finally {
-      setTestBusy(false);
-    }
-  }
-
   async function toggleTag(product: AdminProduct, tag: string, active: boolean) {
     setTagUid(product.uid);
     try {
@@ -440,11 +409,8 @@ export default function AdminProducts() {
         <button className={styles.testBtn} onClick={sendTestNotification} disabled={testBusy}>
           Trimite test email + Telegram
         </button>
-        <button className={styles.testBtnDanger} onClick={createTestOrder} disabled={testBusy}>
-          Comandă test 1 MDL (card)
-        </button>
         <p className={styles.testHint}>
-          Testul de notificări nu creează comandă. Comanda de 1 MDL creează o comandă reală, scade stocul cu 1 și te duce la plata maib.
+          Trimite doar notificări de test (email + Telegram). Nu creează comandă, nu scade stoc și nu implică plată.
         </p>
         {testNotice && <p className={styles.testNotice}>{testNotice}</p>}
       </div>
