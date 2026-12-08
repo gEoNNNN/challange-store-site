@@ -53,6 +53,45 @@ async function getPaymentOrder(code: string, checkoutId: string) {
   return rows[0] ?? null;
 }
 
+/** Trimite comanda în programul magazinului o singură dată, la confirmarea plății. */
+async function sendPaidOrderToShop(orderId: string) {
+  try {
+    const sql = getDb();
+    await ensureOrderSchema(sql);
+    const rows = await sql`
+      SELECT id, code, customer_name, email, phone, address, city, comment, shipping, total
+      FROM orders WHERE id = ${orderId} LIMIT 1
+    ` as PaymentOrderRow[];
+    const order = rows[0];
+    if (!order) return;
+
+    const items = await sql`
+      SELECT product_uid, quantity, line_number
+      FROM order_items WHERE order_id = ${orderId} ORDER BY line_number
+    ` as Pick<PaymentItemRow, "product_uid" | "quantity" | "line_number">[];
+
+    await sendOrderToShop({
+      id: order.id,
+      code: order.code,
+      customerName: order.customer_name,
+      phone: order.phone,
+      email: order.email,
+      address: order.address,
+      city: order.city,
+      comment: order.comment,
+      shipping: Number(order.shipping),
+      total: Number(order.total),
+      items: items.map((item) => ({
+        productUid: item.product_uid,
+        quantity: Number(item.quantity),
+        lineNumber: item.line_number,
+      })),
+    });
+  } catch (error) {
+    console.error("[eservicii] comanda nu a putut fi trimisă în magazin:", error);
+  }
+}
+
 export async function notifyOrderById(orderId: string) {
   const sql = getDb();
   await ensureOrderSchema(sql);
@@ -76,28 +115,6 @@ export async function notifyOrderById(orderId: string) {
       WHERE order_id = ${orderId}
       ORDER BY line_number
     ` as PaymentItemRow[];
-    // După plata confirmată, comanda pleacă în programul magazinului (ERP).
-    // Funcția nu aruncă erori și nu atinge stocul sau baza de date.
-    if (order.payment_status === "paid" || order.payment_method === "cod") {
-      await sendOrderToShop({
-        id: order.id,
-        code: order.code,
-        customerName: order.customer_name,
-        phone: order.phone,
-        email: order.email,
-        address: order.address,
-        city: order.city,
-        comment: order.comment,
-        shipping: Number(order.shipping),
-        total: Number(order.total),
-        items: items.map((item) => ({
-          productUid: item.product_uid,
-          quantity: Number(item.quantity),
-          lineNumber: item.line_number,
-        })),
-      });
-    }
-
     const channels: NotificationChannel[] = [];
     if (!order.email_sent_at) channels.push("email");
     if (!order.telegram_sent_at) channels.push("telegram");
@@ -191,6 +208,7 @@ export async function markOrderPaid(input: {
     WHERE id = ${order.id} AND payment_status <> 'paid'
     RETURNING id
   ` as { id: string }[];
+  if (rows.length > 0) await sendPaidOrderToShop(order.id);
   return { orderId: rows[0]?.id ?? order.id, changed: rows.length > 0 };
 }
 
@@ -242,6 +260,7 @@ export async function markQrOrderPaid(input: {
     WHERE id = ${order.id} AND payment_status <> 'paid'
     RETURNING id
   ` as { id: string }[];
+  if (rows.length > 0) await sendPaidOrderToShop(order.id);
   return { orderId: rows[0]?.id ?? order.id, changed: rows.length > 0 };
 }
 

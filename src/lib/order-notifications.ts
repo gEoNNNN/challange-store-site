@@ -218,7 +218,10 @@ async function sendCustomerEmail(order: OrderNotification) {
     }),
   });
 
-  if (!response.ok) throw new Error(`Brevo request failed with status ${response.status}`);
+  if (!response.ok) {
+    const body = await response.text().catch(() => "");
+    throw new Error(`Brevo request failed with status ${response.status}: ${body.slice(0, 300)}`);
+  }
 }
 
 function splitTelegramMessage(lines: string[], maxLength = 3900) {
@@ -306,6 +309,14 @@ export async function sendOrderNotifications(
     { name: "telegram" as const, send: () => sendTelegramOrder(order) },
   ].filter(({ name }) => channels.includes(name as NotificationChannel));
   const results = await Promise.allSettled(notifications.map(({ send }) => send()));
+  results.forEach((result, index) => {
+    if (result.status === "rejected") {
+      console.error(
+        `[notificări] ${notifications[index].name} a eșuat:`,
+        result.reason instanceof Error ? result.reason.message : result.reason,
+      );
+    }
+  });
   return results.flatMap((result, index) =>
     result.status === "rejected" ? [notifications[index].name as NotificationChannel] : [],
   );

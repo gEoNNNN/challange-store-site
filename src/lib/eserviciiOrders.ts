@@ -64,19 +64,35 @@ function toDotNetDate(date: Date) {
   return `/Date(${date.getTime()}${offset})/`;
 }
 
+/** ERP-ul preferă telefonul în format internațional; site-ul acceptă și format local. */
+function normalizePhone(phone: string) {
+  const digits = phone.replace(/\D/g, "");
+  if (digits.startsWith("373") && digits.length === 11) return `+${digits}`;
+  if (digits.startsWith("0") && digits.length === 9) return `+373${digits.slice(1)}`;
+  if (digits.length === 8) return `+373${digits}`;
+  return phone;
+}
+
 export async function sendOrderToShop(order: ShopOrder): Promise<boolean> {
   if (sentOrders.has(order.id)) return true;
 
+  const phone = normalizePhone(order.phone);
+  // ERP-ul respinge (200 cu body gol) comentariile cu linii noi sau prea lungi.
+  // Totul pe un rând, sub 160 de caractere; datele complete sunt în câmpurile ERP.
   const comment = [
     `Comandă online ${order.code}`,
-    `Client: ${order.customerName}`,
-    `Telefon: ${order.phone}`,
-    `Email: ${order.email}`,
-    `Adresă: ${order.address}, ${order.city}`,
-    `Livrare: ${order.shipping.toFixed(2)} MDL (24h)`,
-    `Total: ${order.total.toFixed(2)} MDL`,
-    ...(order.comment ? [`Comentariu: ${order.comment}`] : []),
-  ].join("\n");
+    order.customerName,
+    phone,
+    `${order.address}, ${order.city}`,
+    `Total ${order.total.toFixed(2)} MDL`,
+    `Livrare ${order.shipping.toFixed(2)} MDL`,
+    `Email ${order.email}`,
+    ...(order.comment ? [`Notă: ${order.comment}`] : []),
+  ]
+    .join(" | ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 160);
 
   const payload = {
     Order: {
@@ -84,7 +100,7 @@ export async function sendOrderToShop(order: ShopOrder): Promise<boolean> {
       Comment: comment,
       DateValid: toDotNetDate(new Date()),
       DeliveryAddress: `${order.address}, ${order.city}`,
-      PhoneNumber: order.phone,
+      PhoneNumber: phone,
       Lines: order.items.map((item) => ({
         AssortimentUid: item.productUid,
         Count: item.quantity,
@@ -103,7 +119,7 @@ export async function sendOrderToShop(order: ShopOrder): Promise<boolean> {
         Accept: "application/json",
       },
       body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(15_000),
+      signal: AbortSignal.timeout(8_000),
     });
 
     const text = await response.text();
