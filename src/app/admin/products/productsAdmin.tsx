@@ -230,6 +230,35 @@ export default function AdminProducts() {
     }
   }
 
+  async function checkEmailConfig() {
+    setTestBusy(true);
+    setTestNotice("");
+    try {
+      const response = await fetch("/api/admin/email-check", { headers: authHeaders(token) });
+      if (response.status === 401) { setAuthorized(false); return; }
+      const data = await response.json();
+      if (!response.ok) {
+        setTestNotice(data.error ?? "Verificarea emailului a eșuat.");
+        return;
+      }
+      const senders = (data.senders ?? [])
+        .map((sender: { email?: string; active?: boolean }) => `${sender.email ?? "—"}${sender.active ? "" : " (inactiv)"}`)
+        .join(", ");
+      setTestNotice([
+        data.keyPresent ? "Cheie Brevo: setată" : "Cheie Brevo: LIPSEȘTE",
+        `Expeditor: ${data.from ?? "—"}`,
+        data.account ? `Cont Brevo: ${data.account.email ?? "—"}` : null,
+        `Expeditor verificat: ${data.senderFound ? "DA" : "NU"}`,
+        senders ? `Expeditoare: ${senders}` : null,
+        data.error ? `Eroare: ${data.error}` : null,
+      ].filter(Boolean).join(" · "));
+    } catch {
+      setTestNotice("Verificarea emailului a eșuat.");
+    } finally {
+      setTestBusy(false);
+    }
+  }
+
   async function sendTestNotification() {
     if (!testEmail.trim()) {
       setTestNotice("Introdu un email pentru test.");
@@ -252,7 +281,9 @@ export default function AdminProducts() {
       setTestNotice(
         data.ok
           ? "Test trimis: email + Telegram."
-          : `Trimis parțial. Eșuate: ${(data.failures ?? []).join(", ")} — vezi logurile din Vercel.`,
+          : `Trimis parțial. ${(data.failures ?? [])
+              .map((failure: { channel?: string; error?: string }) => `${failure.channel}: ${failure.error}`)
+              .join(" | ")}`,
       );
     } catch {
       setTestNotice("Testul nu a putut fi trimis.");
@@ -408,6 +439,9 @@ export default function AdminProducts() {
         />
         <button className={styles.testBtn} onClick={sendTestNotification} disabled={testBusy}>
           Trimite test email + Telegram
+        </button>
+        <button className={styles.testBtn} onClick={checkEmailConfig} disabled={testBusy}>
+          Verifică email
         </button>
         <p className={styles.testHint}>
           Trimite doar notificări de test (email + Telegram). Nu creează comandă, nu scade stoc și nu implică plată.

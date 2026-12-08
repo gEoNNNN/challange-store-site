@@ -300,24 +300,27 @@ async function sendTelegramOrder(order: OrderNotification) {
   if (failed.length === chatIds.length) throw new Error("Telegram: niciun grup nu a primit mesajul");
 }
 
+export type NotificationFailure = {
+  channel: NotificationChannel;
+  error: string;
+};
+
 export async function sendOrderNotifications(
   order: OrderNotification,
   channels: NotificationChannel[] = ["email", "telegram"],
-) {
+): Promise<NotificationFailure[]> {
   const notifications = [
     { name: "email" as const, send: () => sendCustomerEmail(order) },
     { name: "telegram" as const, send: () => sendTelegramOrder(order) },
   ].filter(({ name }) => channels.includes(name as NotificationChannel));
   const results = await Promise.allSettled(notifications.map(({ send }) => send()));
+  const failures: NotificationFailure[] = [];
   results.forEach((result, index) => {
     if (result.status === "rejected") {
-      console.error(
-        `[notificări] ${notifications[index].name} a eșuat:`,
-        result.reason instanceof Error ? result.reason.message : result.reason,
-      );
+      const error = result.reason instanceof Error ? result.reason.message : String(result.reason);
+      failures.push({ channel: notifications[index].name as NotificationChannel, error });
+      console.error(`[notificări] ${notifications[index].name} a eșuat:`, error);
     }
   });
-  return results.flatMap((result, index) =>
-    result.status === "rejected" ? [notifications[index].name as NotificationChannel] : [],
-  );
+  return failures;
 }

@@ -138,8 +138,8 @@ export async function notifyOrderById(orderId: string) {
       })),
     }, channels);
 
-    const emailSent = !!order.email_sent_at || (channels.includes("email") && !failures.includes("email"));
-    const telegramSent = !!order.telegram_sent_at || (channels.includes("telegram") && !failures.includes("telegram"));
+    const emailSent = !!order.email_sent_at || (channels.includes("email") && !failures.some((failure) => failure.channel === "email"));
+    const telegramSent = !!order.telegram_sent_at || (channels.includes("telegram") && !failures.some((failure) => failure.channel === "telegram"));
     await sql`
       UPDATE orders
       SET
@@ -150,7 +150,7 @@ export async function notifyOrderById(orderId: string) {
       WHERE id = ${orderId}
     `;
     if (failures.length > 0) {
-      console.error(`[/api/order] Notificări eșuate: ${failures.join(", ")}`);
+      console.error(`[/api/order] Notificări eșuate: ${failures.map((failure) => failure.channel).join(", ")}`);
     }
   } catch (error) {
     await sql`UPDATE orders SET notifications_claimed_at = NULL WHERE id = ${orderId}`;
