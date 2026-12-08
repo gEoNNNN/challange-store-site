@@ -83,7 +83,7 @@ export default function Navbar() {
           <BsCart3 size={22} />
           {totalItems > 0 && <span className={styles.cartBadge}>{totalItems}</span>}
         </button>
-        <Link className={styles.navCta} href="#contact">{t.nav.order}</Link>
+        <Link className={`${styles.navCta} snowCap`} href="#contact">{t.nav.order}</Link>
         <button
           className={styles.hamburger}
           onClick={() => setOpen(!open)}
@@ -127,7 +127,7 @@ export default function Navbar() {
 
           <div className={styles.mobileDivider} />
           <Link
-            className={styles.mobileCta}
+            className={`${styles.mobileCta} snowCap`}
             href="#contact"
             onClick={() => setOpen(false)}
           >

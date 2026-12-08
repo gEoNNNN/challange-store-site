@@ -16,12 +16,10 @@
     "ctaView": "Vezi produsele"
   },
   "productsSection": {
-    "label": "Colecția noastră",
+    "label": "Colecția de Crăciun",
     "title": "Produse",
-    "titleAccent": "Alese",
-    "tabTopSales": "Top Vânzări",
-    "tabNews": "Noutăți",
-    "tabExclusive": "Exclusive",
+    "titleAccent": "de Crăciun",
+    "emptyChristmas": "Momentan nu sunt produse de Crăciun. Revino curând!",
     "addToCart": "Adaugă în coș",
     "prevAriaLabel": "Înapoi",
     "nextAriaLabel": "Înainte"
@@ -72,7 +70,7 @@
     "linkReturn": "Retur & Garanție",
     "colContact": "Contact",
     "address": "Chișinău, Republica Moldova",
-    "deliveryBadge": "Livrare rapidă în aria Chișinăului",
+    "deliveryBadge": "Livrare în 24h în aria Chișinăului",
     "copyright": "Toate drepturile rezervate.",
     "madeWith": "Făcut cu ❤️ în Moldova",
     "storesLabel": "Magazinele noastre"
@@ -83,6 +81,7 @@
     "pageTitle": "Toate Produsele",
     "pageSubtitle": "Peste {count} bunătăți dulci gata să-ți bucure ziua",
     "categoryAll": "Toate",
+    "categoryChristmas": "Crăciun",
     "filtersSidebarTitle": "Filtre",
     "clearAll": "Șterge tot",
     "filterCategory": "Categorie",

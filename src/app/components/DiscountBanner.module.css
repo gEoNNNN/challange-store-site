@@ -199,77 +199,6 @@
   color: #15181f;
 }
 
-/* ── Mini badge (bottom-right after dismiss) ── */
-.mini {
-  position: fixed;
-  bottom: 28px;
-  right: 28px;
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: #ffffff;
-  border-radius: 20px;
-  padding: 13px 16px;
-  box-shadow: 0 16px 48px rgba(1, 60, 30, 0.18), 0 4px 14px rgba(0, 0, 0, 0.08);
-  border: 1.5px solid rgba(1, 147, 74, 0.12);
-}
-
-.miniCode {
-  font-size: 14px;
-  font-weight: 800;
-  color: #15181f;
-  letter-spacing: 0.06em;
-}
-
-.miniDot {
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: #d1d5db;
-  flex-shrink: 0;
-}
-
-.miniDiscount {
-  font-size: 14px;
-  font-weight: 800;
-  color: #01934A;
-  letter-spacing: -0.01em;
-}
-
-.miniCopy {
-  padding: 6px 12px;
-  border-radius: 8px;
-  border: 1.5px dashed #01934A;
-  background: #f0faf5;
-  color: #01934A;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: transform 0.15s ease;
-}
-
-.miniCopy:hover { transform: scale(1.04); }
-
-.miniClose {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: none;
-  background: #f3f4f6;
-  color: #9ca3af;
-  cursor: pointer;
-  transition: background 0.2s, color 0.2s;
-}
-
-.miniClose:hover {
-  background: #e5e7eb;
-  color: #374151;
-}
-
 /* ── Mobile responsive ── */
 @media (max-width: 520px) {
   .overlay {
@@ -310,14 +239,4 @@
     height: 100%;
     object-fit: contain;
   }
-
-  .mini {
-    bottom: 16px;
-    right: 16px;
-    padding: 10px 12px;
-    gap: 6px;
-  }
-
-  .miniCode,
-  .miniDiscount { font-size: 12px; }
 }

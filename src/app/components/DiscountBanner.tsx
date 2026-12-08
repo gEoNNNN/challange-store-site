@@ -41,17 +41,30 @@ function makeConfetti(count: number): Piece[] {
   });
 }
 
-type Mode = "closed" | "full" | "mini";
+const STORAGE_KEY = "discount-banner-dismissed";
 
 export default function DiscountBanner() {
-  const [mode, setMode] = useState<Mode>("closed");
+  const [mode, setMode] = useState<"closed" | "full">("closed");
   const [copied, setCopied] = useState(false);
   const confetti = useMemo(() => makeConfetti(60), []);
 
   useEffect(() => {
+    try {
+      if (localStorage.getItem(STORAGE_KEY)) return;
+    } catch {
+      // Storage blocat: arătăm oferta, dar închiderea nu va fi reținută.
+    }
     const t = setTimeout(() => setMode("full"), 2200);
     return () => clearTimeout(t);
   }, []);
+
+  // Odată închisă, oferta nu mai apare la următoarele vizite.
+  const dismiss = () => {
+    try {
+      localStorage.setItem(STORAGE_KEY, "1");
+    } catch {}
+    setMode("closed");
+  };
 
   const copy = async () => {
     try {
@@ -79,7 +92,7 @@ export default function DiscountBanner() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.28 }}
-          onClick={() => setMode("mini")}
+          onClick={dismiss}
           role="dialog"
           aria-label="Ofertă specială"
         >
@@ -145,34 +158,11 @@ export default function DiscountBanner() {
                 <BsGiftFill size={72} color="rgba(255,255,255,0.92)" />
               </div>
 
-              <button className={styles.closeBtn} onClick={() => setMode("mini")} aria-label="Minimizează">
+              <button className={styles.closeBtn} onClick={dismiss} aria-label="Închide oferta">
                 <BsX size={20} />
               </button>
             </motion.div>
           </div>
-        </motion.div>
-      )}
-
-      {/* ── Mini badge bottom-right ── */}
-      {mode === "mini" && (
-        <motion.div
-          key="mini"
-          className={styles.mini}
-          initial={{ y: 80, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: 80, opacity: 0 }}
-          transition={{ type: "spring", damping: 24, stiffness: 300 }}
-        >
-          <Image src="/img/logo.jpg" alt="" width={20} height={20} style={{ objectFit: "contain", borderRadius: 4 }} />
-          <span className={styles.miniCode}>WELCOME10</span>
-          <span className={styles.miniDot} />
-          <span className={styles.miniDiscount}>-10%</span>
-          <button className={styles.miniCopy} onClick={copy}>
-            {copied ? "✓" : "Copiază"}
-          </button>
-          <button className={styles.miniClose} onClick={() => setMode("closed")} aria-label="Închide">
-            <BsX size={18} />
-          </button>
         </motion.div>
       )}
     </AnimatePresence>

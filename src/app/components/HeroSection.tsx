@@ -17,7 +17,7 @@ export default function HeroSection() {
         </h1>
         <p>{t.hero.desc}</p>
         <div className={styles.heroBtns}>
-          <Link className={styles.btnPrimary} href="/produse">{t.hero.ctaBuy}</Link>
+          <Link className={`${styles.btnPrimary} snowCap`} href="/produse">{t.hero.ctaBuy}</Link>
           <Link className={styles.btnSecondary} href="/produse">{t.hero.ctaView}</Link>
         </div>
       </div>

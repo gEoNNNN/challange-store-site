@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 const PLACEHOLDER_IMG = "/img/candypack.png";
 const PAGE_SIZE = 16;
 const PRICE_EXPRESSION = "CASE WHEN promotion_price > 0 THEN promotion_price ELSE price END";
-const PRODUCT_COLUMNS = "uid, name, price, promotion_price, depot_stock, brand, category, description, has_image, image_url";
+const PRODUCT_COLUMNS = "uid, name, price, promotion_price, depot_stock, brand, category, description, has_image, image_url, tags";
 // Cache scurt la CDN: stocul se schimbă la fiecare sync (30 min), dar un cache lung
 // ținea pe site o listă veche (uneori golă) timp de minute după fiecare modificare.
 const CACHE_HEADERS = { "Cache-Control": "public, s-maxage=15, stale-while-revalidate=30" };
@@ -14,7 +14,7 @@ const CACHE_HEADERS = { "Cache-Control": "public, s-maxage=15, stale-while-reval
 type ProductsPayload = { items: unknown[]; total: number; hasMore: boolean };
 /** Ultimul răspuns bun, ca o cădere scurtă a bazei să nu golească catalogul. */
 const lastGood = new Map<string, { payload: ProductsPayload; at: number }>();
-type ProductRow = Pick<DbProduct, "uid" | "name" | "price" | "promotion_price" | "depot_stock" | "brand" | "category" | "description" | "has_image" | "image_url">;
+type ProductRow = Pick<DbProduct, "uid" | "name" | "price" | "promotion_price" | "depot_stock" | "brand" | "category" | "description" | "has_image" | "image_url"> & { tags: string[] | null };
 
 function getImageUrl(product: ProductRow) {
   if (product.image_url?.startsWith("/")) return product.image_url;
@@ -49,6 +49,7 @@ function mapRow(p: ProductRow, i: number, offset = 0) {
     isNew:            false,
     attributes:       [],
     remain:           Math.floor(Number(p.depot_stock)),
+    tags:             p.tags ?? [],
   };
 }
 
@@ -81,7 +82,7 @@ export async function GET(req: NextRequest) {
     const uid = req.nextUrl.searchParams.get("uid")?.trim();
     if (uid) {
       const rows = (await sql`
-        SELECT uid, name, price, promotion_price, depot_stock, brand, category, description, has_image, image_url
+        SELECT uid, name, price, promotion_price, depot_stock, brand, category, description, has_image, image_url, tags
         FROM products
         WHERE uid = ${uid} AND depot_stock > 0
         LIMIT 1
@@ -94,6 +95,7 @@ export async function GET(req: NextRequest) {
     const search = req.nextUrl.searchParams.get("search")?.trim();
     const brands = req.nextUrl.searchParams.getAll("brand").filter(Boolean);
     const categories = req.nextUrl.searchParams.getAll("category").filter(Boolean);
+    const tag = req.nextUrl.searchParams.get("tag")?.trim();
     const minPriceParam = req.nextUrl.searchParams.get("minPrice");
     const maxPriceParam = req.nextUrl.searchParams.get("maxPrice");
     const minPrice = minPriceParam === null ? Number.NaN : Number(minPriceParam);
@@ -126,6 +128,7 @@ export async function GET(req: NextRequest) {
       if (brandConditions.length > 0) conditions.push(`(${brandConditions.join(" OR ")})`);
     }
     if (categories.length > 0) conditions.push(`category = ANY(${addParam(categories)}::text[])`);
+    if (tag) conditions.push(`tags @> ARRAY[${addParam(tag)}]::text[]`);
     if (Number.isFinite(minPrice) && minPrice > 0) conditions.push(`${PRICE_EXPRESSION} >= ${addParam(minPrice)}`);
     if (Number.isFinite(maxPrice) && maxPrice >= 0) conditions.push(`${PRICE_EXPRESSION} <= ${addParam(maxPrice)}`);
 

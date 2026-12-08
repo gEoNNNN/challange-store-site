@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   BsSearch, BsHeart, BsHeartFill, BsStarFill, BsStar,
   BsChevronDown, BsChevronUp, BsX, BsCart3, BsGrid3X3Gap,
-  BsListUl, BsSliders, BsFunnel, BsCheckCircleFill,
+  BsListUl, BsSliders, BsFunnel, BsCheckCircleFill, BsSnow,
 } from "react-icons/bs";
 import { useCart } from "../context/CartContext";
 import { useFavorites } from "../context/FavoritesContext";
@@ -95,6 +95,7 @@ export default function ProduseePage() {
   // Pe mobil filtrul pornește ÎNCHIS (altfel panoul acoperă produsele la intrare).
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activeCategory, setActiveCategory] = useState("Toate");
+  const [xmasOnly, setXmasOnly] = useState(false);
 
   const [selCategories, setSelCategories] = useState<string[]>([]);
   const [selBrands, setSelBrands]         = useState<string[]>([]);
@@ -135,6 +136,7 @@ export default function ProduseePage() {
     const categories = new Set(selCategories);
     if (activeCategory !== "Toate") categories.add(activeCategory);
     categories.forEach((category) => params.append("category", category));
+    if (xmasOnly) params.set("tag", "craciun");
     params.set("minPrice", String(priceRange[0]));
     if (priceRange[1] < PRICE_MAX) params.set("maxPrice", String(priceRange[1]));
 
@@ -155,7 +157,7 @@ export default function ProduseePage() {
         setLoadingMore(false);
       }
     }
-  }, [activeCategory, priceRange, search, selBrands, selCategories, sortBy]);
+  }, [activeCategory, priceRange, search, selBrands, selCategories, sortBy, xmasOnly]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -185,6 +187,7 @@ export default function ProduseePage() {
 
   /* ── Active filter chips ── */
   const chips: { label: string; clear: () => void }[] = [
+    ...(xmasOnly ? [{ label: t.productsPage.categoryChristmas, clear: () => setXmasOnly(false) }] : []),
     ...selCategories.map((c) => ({ label: c, clear: () => setSelCategories((p) => p.filter((x) => x !== c)) })),
     ...selBrands.map((b)     => ({ label: b, clear: () => setSelBrands((p)     => p.filter((x) => x !== b)) })),
     ...(priceRange[0] !== PRICE_MIN || priceRange[1] !== PRICE_MAX
@@ -196,6 +199,7 @@ export default function ProduseePage() {
     setSelCategories([]); setSelBrands([]);
     applyPrice(PRICE_MIN, PRICE_MAX);
     setActiveCategory("Toate"); setSearch("");
+    setXmasOnly(false);
   };
 
   /** Aplică prețul introdus manual, cu limite 35–4000 MDL. */
@@ -316,15 +320,31 @@ export default function ProduseePage() {
       {/* ── Category tabs ── */}
       <div className={styles.catBar}>
         <div className={styles.catBarInner}>
-          {[{ key: "Toate", label: t.productsPage.categoryAll }, ...CATEGORIES.map((c) => ({ key: c, label: c }))].map(({ key, label }) => (
-            <button
-              key={key}
-              className={`${styles.catTab} ${activeCategory === key ? styles.catTabActive : ""}`}
-              onClick={() => setActiveCategory(key)}
-            >
-              {label}
-            </button>
-          ))}
+          {[
+            { key: "Toate", label: t.productsPage.categoryAll },
+            { key: "xmas", label: t.productsPage.categoryChristmas },
+            ...CATEGORIES.map((c) => ({ key: c, label: c })),
+          ].map(({ key, label }) => {
+            const xmasTab = key === "xmas";
+            const active = xmasTab ? xmasOnly : activeCategory === key;
+            return (
+              <button
+                key={key}
+                className={`${styles.catTab} ${xmasTab ? styles.catTabXmas : ""} ${active ? styles.catTabActive : ""}`}
+                onClick={() => {
+                  if (xmasTab) {
+                    setXmasOnly(true);
+                    setActiveCategory("Toate");
+                  } else {
+                    setActiveCategory(key);
+                    setXmasOnly(false);
+                  }
+                }}
+              >
+                {xmasTab ? <><BsSnow size={15} /> {label}</> : label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -521,10 +541,11 @@ function ProductCard({ product: p, isFav, onFav, onAddToCart, viewMode, index }:
   const t = useTranslations();
   const discount = p.originalPrice
     ? Math.round((1 - p.price / p.originalPrice) * 100) : null;
+  const isXmas = p.tags?.includes("craciun") ?? false;
 
   return (
     <motion.div
-      className={viewMode === "grid" ? styles.card : styles.cardList}
+      className={`${viewMode === "grid" ? styles.card : styles.cardList} ${isXmas ? styles.cardXmas : ""}`}
       initial={{ opacity: 0, y: 26 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
@@ -540,6 +561,7 @@ function ProductCard({ product: p, isFav, onFav, onAddToCart, viewMode, index }:
         <button className={styles.favBtn} onClick={(e) => { e.preventDefault(); onFav(); }} aria-label="Favorite">
           {isFav ? <BsHeartFill size={16} color="#FF6FAF" /> : <BsHeart size={16} />}
         </button>
+        {isXmas && <span className={styles.xmasBadge}><BsSnow size={11} /> {t.productsPage.categoryChristmas}</span>}
       </Link>
       <div className={styles.cardBody}>
         <span className={styles.cardBrand}>{p.brand}</span>
@@ -557,7 +579,7 @@ function ProductCard({ product: p, isFav, onFav, onAddToCart, viewMode, index }:
             <span className={styles.price}>{p.price} MDL</span>
             {p.originalPrice && <span className={styles.oldPrice}>{p.originalPrice} MDL</span>}
           </div>
-          <button className={styles.addBtn} onClick={onAddToCart}>
+          <button className={`${styles.addBtn} snowCap`} onClick={onAddToCart}>
             <BsCart3 size={15} />
             <span>{t.productsPage.addToCart}</span>
           </button>

@@ -16,12 +16,10 @@
     "ctaView": "View products"
   },
   "productsSection": {
-    "label": "Our collection",
-    "title": "Selected",
-    "titleAccent": "Products",
-    "tabTopSales": "Top Sales",
-    "tabNews": "New",
-    "tabExclusive": "Exclusive",
+    "label": "Christmas collection",
+    "title": "Christmas",
+    "titleAccent": "Treats",
+    "emptyChristmas": "No Christmas products yet. Check back soon!",
     "addToCart": "Add to cart",
     "prevAriaLabel": "Previous",
     "nextAriaLabel": "Next"
@@ -72,7 +70,7 @@
     "linkReturn": "Return & Warranty",
     "colContact": "Contact",
     "address": "Chișinău, Republic of Moldova",
-    "deliveryBadge": "Fast delivery in the Chișinău area",
+    "deliveryBadge": "24h delivery in the Chișinău area",
     "copyright": "All rights reserved.",
     "madeWith": "Made with ❤️ in Moldova",
     "storesLabel": "Our stores"
@@ -83,6 +81,7 @@
     "pageTitle": "All Products",
     "pageSubtitle": "Over {count} sweet treats ready to brighten your day",
     "categoryAll": "All",
+    "categoryChristmas": "Christmas",
     "filtersSidebarTitle": "Filters",
     "clearAll": "Clear all",
     "filterCategory": "Category",

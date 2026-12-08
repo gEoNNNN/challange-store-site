@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
+import { getDb, ensureSchemaOnce } from "@/lib/db";
 import { isAdminSessionValid } from "@/lib/adminAuth";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +19,7 @@ type AdminRow = {
   image_url: string | null;
   has_image: boolean;
   description_length: number;
+  tags: string[] | null;
   total: number;
 };
 
@@ -38,6 +39,7 @@ export async function GET(req: NextRequest) {
   }
   try {
     const sql = getDb();
+    await ensureSchemaOnce(sql);
     const params = req.nextUrl.searchParams;
     const search = params.get("search")?.trim() ?? "";
     const scope = params.get("scope") === "hidden" ? "hidden" : "visible";
@@ -83,7 +85,7 @@ export async function GET(req: NextRequest) {
     const rows = (await sql.query(
       `SELECT uid, name, COALESCE(source_name, name) AS source_name, brand, category,
               price, promotion_price, ${PRICE} AS effective_price,
-              depot_stock, show_below_min_price, image_url, has_image,
+              depot_stock, show_below_min_price, image_url, has_image, tags,
               EXISTS (SELECT 1 FROM hidden_products h WHERE h.uid = products.uid) AS manually_hidden,
               length(COALESCE(description, '')) AS description_length,
               COUNT(*) OVER ()::int AS total

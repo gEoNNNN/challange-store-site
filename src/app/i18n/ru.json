@@ -16,12 +16,10 @@
     "ctaView": "Смотреть продукты"
   },
   "productsSection": {
-    "label": "Наша коллекция",
-    "title": "Избранные",
-    "titleAccent": "Продукты",
-    "tabTopSales": "Топ продаж",
-    "tabNews": "Новинки",
-    "tabExclusive": "Эксклюзив",
+    "label": "Рождественская коллекция",
+    "title": "Продукты",
+    "titleAccent": "на Рождество",
+    "emptyChristmas": "Пока нет рождественских продуктов. Загляните позже!",
     "addToCart": "В корзину",
     "prevAriaLabel": "Назад",
     "nextAriaLabel": "Вперёд"
@@ -72,7 +70,7 @@
     "linkReturn": "Возврат и гарантия",
     "colContact": "Контакт",
     "address": "Кишинёв, Республика Молдова",
-    "deliveryBadge": "Быстрая доставка по Кишинёву",
+    "deliveryBadge": "Доставка за 24 часа по Кишинёву",
     "copyright": "Все права защищены.",
     "madeWith": "Сделано с ❤️ в Молдове",
     "storesLabel": "Наши магазины"
@@ -83,6 +81,7 @@
     "pageTitle": "Все продукты",
     "pageSubtitle": "Более {count} сладких угощений готовы осветить ваш день",
     "categoryAll": "Все",
+    "categoryChristmas": "Рождество",
     "filtersSidebarTitle": "Фильтры",
     "clearAll": "Очистить всё",
     "filterCategory": "Категория",

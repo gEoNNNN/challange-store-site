@@ -330,6 +330,44 @@
   cursor: progress;
 }
 
+/* ── etichete sezoniere (Crăciun) ────────────────────── */
+.tagRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tagChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid #e3b3bd;
+  background: #fff7f8;
+  color: #b3122f;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.tagChip:hover {
+  border-color: #b3122f;
+}
+
+.tagChip:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.tagChipActive,
+.tagChipActive:hover {
+  background: #b3122f;
+  border-color: #b3122f;
+  color: #fff;
+}
+
 /* ── alegere imagine ─────────────────────────────────── */
 .picker {
   position: absolute;

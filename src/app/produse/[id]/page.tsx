@@ -196,7 +196,7 @@ export default function ProductDetailPage() {
 
             <div className={styles.actions}>
               <button
-                className={`${styles.addBtn} ${added ? styles.addBtnAdded : ""}`}
+                className={`${styles.addBtn} snowCap ${added ? styles.addBtnAdded : ""}`}
                 onClick={handleAddToCart}
                 disabled={maxQty === 0}
               >

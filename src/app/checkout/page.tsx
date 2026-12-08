@@ -67,7 +67,7 @@ export default function CheckoutPage() {
       .catch(() => undefined);
   }, []);
 
-  const SHIPPING = totalPrice >= 500 ? 0 : 50;
+  const SHIPPING = 100;
   const TOTAL = totalPrice + SHIPPING;
 
   function validate() {
@@ -438,15 +438,11 @@ export default function CheckoutPage() {
             </div>
             <div className={styles.summaryRow}>
               <span>Livrare</span>
-              <span className={SHIPPING === 0 ? styles.freeShipping : ""}>
-                {SHIPPING === 0 ? "Gratuit 🎉" : `${SHIPPING} MDL`}
-              </span>
+              <span>{SHIPPING} MDL</span>
             </div>
-            {SHIPPING > 0 && (
-              <p className={styles.shippingNote}>
-                Livrare în aria Chișinăului · Gratuit la comenzi ≥ 500 MDL
-              </p>
-            )}
+            <p className={styles.shippingNote}>
+              Livrare în aria Chișinăului în 24 de ore
+            </p>
             <div className={styles.summaryDivider} />
             <div className={styles.summaryTotal}>
               <span>Total</span>

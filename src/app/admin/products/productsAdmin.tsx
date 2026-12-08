@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import {
-  BsArrowCounterclockwise, BsBoxSeam, BsCheckCircleFill, BsGrid3X3Gap, BsImage, BsListUl, BsSearch, BsSlashCircle, BsX,
+  BsArrowCounterclockwise, BsBoxSeam, BsCheckCircleFill, BsGrid3X3Gap, BsImage, BsListUl, BsSearch, BsSlashCircle, BsSnow, BsX,
 } from "react-icons/bs";
+import { PRODUCT_TAGS } from "@/lib/productTags";
 import styles from "../admin.module.css";
 
 interface AdminProduct {
@@ -22,6 +23,7 @@ interface AdminProduct {
   image_url: string | null;
   has_image: boolean;
   description_length: number;
+  tags: string[] | null;
 }
 
 interface SearchImage {
@@ -66,6 +68,7 @@ export default function AdminProducts() {
   const [searching, setSearching] = useState(false);
   const [savingUid, setSavingUid] = useState<string | null>(null);
   const [stockUid, setStockUid] = useState<string | null>(null);
+  const [tagUid, setTagUid] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [manualHidden, setManualHidden] = useState(0);
   const [bulkBusy, setBulkBusy] = useState(false);
@@ -100,6 +103,7 @@ export default function AdminProducts() {
       if (priceFilter.max !== null) params.set("maxPrice", String(priceFilter.max));
       const response = await fetch(`/api/admin/products?${params}`, { headers: authHeaders(token) });
       if (response.status === 401) { setAuthorized(false); return; }
+      if (!response.ok) throw new Error("Produsele nu au putut fi încărcate");
       const data = await response.json();
       setItems((prev) => (replace ? data.items : [...prev, ...data.items]));
       setTotal(data.total);
@@ -223,8 +227,29 @@ export default function AdminProducts() {
     }
   }
 
-  function toggleReason(value: string) {
-    setReasons((prev) => (prev.includes(value) ? prev.filter((item) => item !== value) : [...prev, value]));
+  async function toggleTag(product: AdminProduct, tag: string, active: boolean) {
+    setTagUid(product.uid);
+    try {
+      const response = await fetch("/api/admin/product-tags", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders(token) },
+        body: JSON.stringify({ uid: product.uid, tag, active }),
+      });
+      if (response.status === 401) { setAuthorized(false); return; }
+      const data = await response.json();
+      if (!response.ok || !data.ok) {
+        setToast({ text: data.error ?? "Eticheta nu a putut fi salvată.", ok: false });
+        return;
+      }
+      setItems((prev) => prev.map((item) => (item.uid === product.uid ? { ...item, tags: data.tags } : item)));
+    } catch {
+      setToast({ text: "Eticheta nu a putut fi salvată.", ok: false });
+    } finally {
+      setTagUid(null);
+    }
+  }
+
+  function toggleReason(value: string) {    setReasons((prev) => (prev.includes(value) ? prev.filter((item) => item !== value) : [...prev, value]));
   }
 
   function toggleBrand(brand: string) {
@@ -469,6 +494,22 @@ export default function AdminProducts() {
                 <p className={styles.cardDesc}>
                   {product.description_length > 0 ? `${product.description_length} caractere descriere` : "fără descriere"}
                 </p>
+                <div className={styles.tagRow}>
+                  {PRODUCT_TAGS.map((tag) => {
+                    const active = product.tags?.includes(tag.id) ?? false;
+                    return (
+                      <button
+                        key={tag.id}
+                        className={`${styles.tagChip} ${active ? styles.tagChipActive : ""}`}
+                        onClick={() => toggleTag(product, tag.id, !active)}
+                        disabled={tagUid === product.uid}
+                        aria-pressed={active}
+                      >
+                        <BsSnow size={12} /> {tag.label}
+                      </button>
+                    );
+                  })}
+                </div>
                 <button className={styles.replaceBtn} onClick={() => searchImages(product)} disabled={searching && activeUid === product.uid}>
                   <BsImage size={15} />
                   {activeUid === product.uid && searching ? "Se caută…" : "Schimbă imaginea"}

@@ -1,0 +1,36 @@
+.snow {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.flake {
+  position: absolute;
+  top: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffffff 0 40%, #b9d7ec 100%);
+  box-shadow: 0 0 0 1px rgba(150, 190, 215, 0.28), 0 0 5px rgba(120, 165, 200, 0.5);
+  animation-name: snowFall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes snowFall {
+  0%   { transform: translate3d(0, -10vh, 0); }
+  25%  { transform: translate3d(var(--drift), 24vh, 0); }
+  50%  { transform: translate3d(0, 52vh, 0); }
+  75%  { transform: translate3d(var(--drift), 80vh, 0); }
+  100% { transform: translate3d(0, 110vh, 0); }
+}
+
+/* Mai puține fulgi pe telefon: nu merită randarea. */
+@media (max-width: 640px) {
+  .flake:nth-child(n + 31) { display: none; }
+}
+
+/* Fără mișcare pentru cine a cerut asta în sistem. */
+@media (prefers-reduced-motion: reduce) {
+  .snow { display: none; }
+}

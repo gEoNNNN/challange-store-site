@@ -1,91 +1,123 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { BsChevronLeft, BsChevronRight } from "react-icons/bs";
+import { BsChevronLeft, BsChevronRight, BsSnow } from "react-icons/bs";
 import { useCart } from "../context/CartContext";
 import { useTranslations } from "../context/LanguageContext";
 import { Product } from "../produse/productsData";
 import type { HomeProducts } from "../../lib/homeProducts";
 import styles from "./ProductsSection.module.css";
 
-const TABS = ["Top Vânzări", "Noutăți", "Exclusive"] as const;
-type Tab = (typeof TABS)[number];
-
-const EMPTY_PRODUCTS: Record<Tab, Product[]> = {
-  "Top Vânzări": [],
-  "Noutăți": [],
-  "Exclusive": [],
-};
-
-const VISIBLE = 5;
-const AUTO_INTERVAL = 3500;
+const AUTO_INTERVAL = 4000;
+const GAP = 16;
 
 export default function ProductsSection({ initial }: { initial?: HomeProducts }) {
   const t = useTranslations();
   const { addToCart } = useCart();
-  const [activeTab, setActiveTab] = useState<Tab>("Top Vânzări");
-  const [productsByTab, setProductsByTab] = useState<Record<Tab, Product[]>>(() =>
-    initial && initial.top.length > 0
-      ? {
-          "Top Vânzări": initial.top,
-          "Noutăți": initial.news.length > 0 ? initial.news : initial.top,
-          "Exclusive": initial.exclusive,
-        }
-      : EMPTY_PRODUCTS
-  );
+  const [products, setProducts] = useState<Product[]>(initial?.christmas ?? []);
   const [index, setIndex] = useState(0);
-  const hasInitialData = Boolean(initial && initial.top.length > 0);
+  const [step, setStep] = useState(0);
+  const [perView, setPerView] = useState(5);
+  const [dragging, setDragging] = useState(false);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const pausedRef = useRef(false);
+  const dirRef = useRef(1);
+  const suppressClickRef = useRef(false);
+  const dragRef = useRef<{ x: number; base: number; offset: number; moved: boolean } | null>(null);
 
-  const TAB_LABELS: Record<Tab, string> = {
-    "Top Vânzări": t.productsSection.tabTopSales,
-    "Noutăți":    t.productsSection.tabNews,
-    "Exclusive":  t.productsSection.tabExclusive,
-  };
+  const maxIndex = Math.max(products.length - perView, 0);
+  const activeIndex = Math.min(index, maxIndex);
 
-  const products = productsByTab[activeTab];
-  const maxIndex = Math.max(products.length - VISIBLE, 0);
+  useEffect(() => {
+    // Serverul a trimis deja lista: nu mai e nevoie de fetch la montare.
+    if (initial) return;
+    const controller = new AbortController();
+    fetch("/api/products?tag=craciun&limit=24", { signal: controller.signal })
+      .then((response) => (response.ok ? response.json() : { items: [] }))
+      .then((data: { items: Product[] }) => setProducts(data.items))
+      .catch(() => {});
+    return () => controller.abort();
+  }, [initial]);
 
-  const next = useCallback(() => {
-    setIndex((i) => (i >= maxIndex ? 0 : i + 1));
+  const measure = useCallback(() => {
+    const viewport = viewportRef.current;
+    const card = viewport?.querySelector<HTMLElement>(`.${styles.card}`);
+    if (!viewport || !card) return;
+    const width = card.offsetWidth;
+    if (width <= 0) return;
+    setStep(width + GAP);
+    setPerView(Math.max(1, Math.round((viewport.clientWidth + GAP) / (width + GAP))));
+  }, []);
+
+  useEffect(() => {
+    measure();
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, [measure, products.length]);
+
+  // Autoplay dus-întors: la capăt inversează direcția, deci nu sare niciodată.
+  useEffect(() => {
+    if (maxIndex === 0) return;
+    const timer = setInterval(() => {
+      if (pausedRef.current || dragRef.current) return;
+      setIndex((current) => {
+        if (current >= maxIndex) dirRef.current = -1;
+        else if (current <= 0) dirRef.current = 1;
+        return Math.min(maxIndex, Math.max(0, current + dirRef.current));
+      });
+    }, AUTO_INTERVAL);
+    return () => clearInterval(timer);
   }, [maxIndex]);
 
-  const prev = () => {
-    setIndex((i) => (i <= 0 ? maxIndex : i - 1));
+  const go = (delta: number) =>
+    setIndex((current) => Math.min(maxIndex, Math.max(0, current + delta)));
+
+  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (maxIndex === 0 || event.button !== 0) return;
+    dragRef.current = { x: event.clientX, base: activeIndex * step, offset: activeIndex * step, moved: false };
+    suppressClickRef.current = false;
+    setDragging(true);
+    event.currentTarget.setPointerCapture(event.pointerId);
   };
 
-  useEffect(() => {
-    // Serverul a trimis deja produsele: nu mai e nevoie de fetch la montare.
-    if (hasInitialData) return;
-    const controller = new AbortController();
-    const requests = [
-      "/api/products?limit=16&sort=featured",
-      "/api/products?limit=16&offset=16&sort=featured",
-      "/api/products?limit=16&sort=price-desc",
-    ].map((url) => fetch(url, { signal: controller.signal }).then((response) => {
-      if (!response.ok) throw new Error("Produsele nu au putut fi încărcate");
-      return response.json() as Promise<{ items: Product[] }>;
-    }));
+  const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag || !trackRef.current) return;
+    const dx = event.clientX - drag.x;
+    if (Math.abs(dx) > 4) {
+      drag.moved = true;
+      suppressClickRef.current = true;
+    }
+    // Limitează la capete, ca trasul să nu scoată cardurile din cadru.
+    drag.offset = Math.min(maxIndex * step, Math.max(0, drag.base + dx));
+    trackRef.current.style.transform = `translate3d(${-drag.offset}px, 0, 0)`;
+  };
 
-    Promise.all(requests)
-      .then(([top, news, exclusive]) => setProductsByTab({
-        "Top Vânzări": top.items,
-        "Noutăți": news.items.length > 0 ? news.items : top.items,
-        "Exclusive": exclusive.items,
-      }))
-      .catch((error) => {
-        if (!(error instanceof Error && error.name === "AbortError")) setProductsByTab(EMPTY_PRODUCTS);
-      });
+  const endDrag = () => {
+    const drag = dragRef.current;
+    if (!drag) return;
+    dragRef.current = null;
+    setDragging(false);
+    if (step > 0) {
+      setIndex(Math.min(maxIndex, Math.max(0, Math.round(drag.offset / step))));
+    }
+  };
 
-    return () => controller.abort();
-  }, [hasInitialData]);
-
-  useEffect(() => {
-    const timer = setInterval(next, AUTO_INTERVAL);
-    return () => clearInterval(timer);
-  }, [next]);
+  const onViewportClickCapture = (event: React.MouseEvent<HTMLDivElement>) => {
+    // Un drag nu trebuie să deschidă pagina produsului.
+    if (suppressClickRef.current) {
+      event.preventDefault();
+      event.stopPropagation();
+      suppressClickRef.current = false;
+    }
+  };
 
   return (
     <motion.section
@@ -129,7 +161,6 @@ export default function ProductsSection({ initial }: { initial?: HomeProducts })
       </div>
 
       <div className={styles.inner}>
-        {/* Tabs */}
         <motion.div
           className={styles.tabsWrap}
           initial={{ opacity: 0, y: 20 }}
@@ -139,67 +170,85 @@ export default function ProductsSection({ initial }: { initial?: HomeProducts })
         >
           <span className={styles.sectionLabel}>{t.productsSection.label}</span>
           <h2 className={styles.sectionTitle}>{t.productsSection.title} <span className={styles.sectionAccent}>{t.productsSection.titleAccent}</span></h2>
-          <div className={styles.tabs}>
-            {TABS.map((tab) => (
-              <button
-                key={tab}
-                className={`${styles.tab} ${activeTab === tab ? styles.tabActive : ""}`}
-                onClick={() => {
-                  setActiveTab(tab);
-                  setIndex(0);
-                }}
-              >
-                <span className={styles.tabName}>{TAB_LABELS[tab]}</span>
-              </button>
-            ))}
-          </div>
         </motion.div>
 
         {/* Carousel */}
-        <div className={styles.carouselWrap}>
-          <button className={styles.arrow} onClick={prev} aria-label={t.productsSection.prevAriaLabel}>
-            <BsChevronLeft size={22} />
-          </button>
+        {products.length === 0 ? (
+          <p className={styles.empty}>{t.productsSection.emptyChristmas}</p>
+        ) : (
+          <div className={styles.carouselWrap}>
+            {maxIndex > 0 && (
+              <button className={styles.arrow} onClick={() => go(-1)} aria-label={t.productsSection.prevAriaLabel}>
+                <BsChevronLeft size={22} />
+              </button>
+            )}
 
-          <div className={styles.track}>
-            {products.slice(index, index + VISIBLE).map((p) => (
-              <div key={`${p.uid ?? p.id}-${index}`} className={styles.card}>
-                <Link href={`/produse/${p.uid ?? p.id}`} className={styles.cardLink}>
-                  <div className={styles.cardImg}>
-                    <Image
-                      src={p.img}
-                      alt={p.name}
-                      fill
-                      sizes="220px"
-                      style={{ objectFit: "contain", padding: "14px" }}
-                    />
+            <div
+              className={styles.viewport}
+              ref={viewportRef}
+              onMouseEnter={() => { pausedRef.current = true; }}
+              onMouseLeave={() => { pausedRef.current = false; }}
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={endDrag}
+              onPointerCancel={endDrag}
+              onClickCapture={onViewportClickCapture}
+            >
+              <div
+                ref={trackRef}
+                className={`${styles.track} ${dragging ? styles.trackDragging : ""} ${maxIndex === 0 ? styles.trackCentered : ""}`}
+                style={{ transform: `translate3d(${-activeIndex * step}px, 0, 0)` }}
+              >
+                {products.map((p) => (
+                  <div
+                    key={p.uid ?? p.id}
+                    className={`${styles.card} ${p.tags?.includes("craciun") ? styles.cardXmas : ""}`}
+                  >
+                    <Link href={`/produse/${p.uid ?? p.id}`} className={styles.cardLink}>
+                      <div className={styles.cardImg}>
+                        <Image
+                          src={p.img}
+                          alt={p.name}
+                          fill
+                          sizes="220px"
+                          style={{ objectFit: "contain", padding: "14px" }}
+                        />
+                        {p.tags?.includes("craciun") && (
+                          <span className={styles.xmasBadge}><BsSnow size={11} /> {t.productsPage.categoryChristmas}</span>
+                        )}
+                      </div>
+                      <div className={styles.cardBody}>
+                        <span className={styles.cardName}>{p.name}</span>
+                        <span className={styles.cardPrice}>{p.price} MDL</span>
+                      </div>
+                    </Link>
+                    <button className={`${styles.cardBtn} snowCap`} onClick={() => addToCart(p)}>{t.productsSection.addToCart}</button>
                   </div>
-                  <div className={styles.cardBody}>
-                    <span className={styles.cardName}>{p.name}</span>
-                    <span className={styles.cardPrice}>{p.price} MDL</span>
-                  </div>
-                </Link>
-                <button className={styles.cardBtn} onClick={() => addToCart(p)}>{t.productsSection.addToCart}</button>
+                ))}
               </div>
-            ))}
-          </div>
+            </div>
 
-          <button className={styles.arrow} onClick={next} aria-label={t.productsSection.nextAriaLabel}>
-            <BsChevronRight size={22} />
-          </button>
-        </div>
+            {maxIndex > 0 && (
+              <button className={styles.arrow} onClick={() => go(1)} aria-label={t.productsSection.nextAriaLabel}>
+                <BsChevronRight size={22} />
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Dots */}
-        <div className={styles.dots}>
-          {Array.from({ length: maxIndex + 1 }).map((_, i) => (
-            <button
-              key={i}
-              className={`${styles.dot} ${index === i ? styles.dotActive : ""}`}
-              onClick={() => setIndex(i)}
-              aria-label={`Slide ${i + 1}`}
-            />
-          ))}
-        </div>
+        {maxIndex > 0 && (
+          <div className={styles.dots}>
+            {Array.from({ length: maxIndex + 1 }).map((_, i) => (
+              <button
+                key={i}
+                className={`${styles.dot} ${activeIndex === i ? styles.dotActive : ""}`}
+                onClick={() => setIndex(i)}
+                aria-label={`Slide ${i + 1}`}
+              />
+            ))}
+          </div>
+        )}
       </div>
     </motion.section>
   );

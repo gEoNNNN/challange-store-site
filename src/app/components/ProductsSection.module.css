@@ -88,13 +88,13 @@
   padding: 0 6vw 0;
 }
 
-/* ── Tabs ── */
+/* ── Header ── */
 .tabsWrap {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 22px;
-  margin-bottom: 48px;
+  gap: 16px;
+  margin-bottom: 44px;
 }
 
 .sectionLabel {
@@ -117,56 +117,6 @@
 
 .sectionAccent {
   color: rgba(255, 255, 255, 0.5);
-}
-
-/* Glassmorphism pill tab group */
-.tabs {
-  display: inline-flex;
-  gap: 5px;
-  background: rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1.5px solid rgba(255, 255, 255, 0.25);
-  border-radius: 18px;
-  padding: 6px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
-}
-
-.tab {
-  position: relative;
-  padding: 11px 30px;
-  border-radius: 13px;
-  border: none;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.65);
-  font-family: var(--font-poppins), sans-serif;
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: color 0.3s ease, background 0.3s ease, box-shadow 0.3s ease;
-}
-
-.tab:hover {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.tabActive {
-  background: #ffffff;
-  color: #01934A;
-  font-weight: 700;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
-}
-
-.tabActive:hover {
-  background: #ffffff;
-  color: #01934A;
-}
-
-.tabName {
-  line-height: 1;
 }
 
 /* ── Carousel wrapper ── */
@@ -198,15 +148,32 @@
 }
 
 /* ── Cards track ── */
-.track {
+.viewport {
   flex: 1;
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 16px;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
 }
+
+.viewport:active { cursor: grabbing; }
+
+.track {
+  display: flex;
+  gap: 16px;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.trackDragging { transition: none; }
+
+.trackCentered { justify-content: center; }
 
 /* ── Product card ── */
 .card {
+  flex: 0 0 calc((100% - 64px) / 5);
+  min-width: 0;
   background: #ffffff;
   border-radius: 20px;
   overflow: hidden;
@@ -219,6 +186,45 @@
 .card:hover {
   transform: translateY(-6px);
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.16);
+}
+
+/* ── Card de Crăciun ── */
+.cardXmas {
+  position: relative;
+  box-shadow: 0 8px 32px rgba(179, 18, 47, 0.22);
+}
+
+.cardXmas::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  z-index: 3;
+  background: linear-gradient(90deg, #b3122f, #01934A);
+}
+
+.cardXmas:hover {
+  box-shadow: 0 18px 48px rgba(179, 18, 47, 0.3);
+}
+
+.xmasBadge {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #c21e3c, #8e1230);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  box-shadow: 0 3px 10px rgba(143, 18, 48, 0.35);
 }
 
 .cardLink {
@@ -297,14 +303,21 @@
   transform: scale(1.4);
 }
 
+.empty {
+  color: rgba(255, 255, 255, 0.85);
+  text-align: center;
+  font-size: 16px;
+  padding: 36px 0 16px;
+}
+
 /* ── Responsive ── */
 @media (max-width: 960px) {
-  .track { grid-template-columns: repeat(3, 1fr); }
+  .card { flex-basis: calc((100% - 32px) / 3); }
   .sectionTitle { font-size: 36px; }
 }
 
 @media (max-width: 768px) {
-  .track { grid-template-columns: repeat(2, 1fr); }
+  .card { flex-basis: calc((100% - 16px) / 2); }
   .sectionTitle { font-size: 30px; }
 }
 
@@ -313,44 +326,11 @@
   .mascotWrap, .mascotWrapRight { display: none; }
   .arrow { display: none; }
 
-  .carouselWrap {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scroll-snap-type: x mandatory;
-    scroll-behavior: smooth;
-    padding-bottom: 16px;
-    gap: 0;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-  }
-  .carouselWrap::-webkit-scrollbar { display: none; }
+  .track { gap: 12px; }
 
-  .track {
-    display: flex;
-    flex-wrap: nowrap;
-    gap: 12px;
-    width: auto;
-    grid-template-columns: unset;
-    padding: 0 20px;
-  }
-
-  .card {
-    scroll-snap-align: start;
-    flex: 0 0 calc(46vw - 16px);
-    min-width: 140px;
-    max-width: 195px;
-  }
+  .card { flex-basis: calc((100% - 12px) / 2); }
 }
 
 @media (max-width: 560px) {
-  .tabs { flex-wrap: wrap; justify-content: center; }
-  .tab { padding: 9px 18px; font-size: 14px; }
   .sectionTitle { font-size: 26px; }
-  .card {
-    flex: 0 0 calc(48vw - 16px);
-  }
-}
-
-@media (max-width: 400px) {
-  .card { flex: 0 0 calc(70vw - 16px); }
 }

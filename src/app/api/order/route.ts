@@ -247,8 +247,8 @@ export async function POST(req: NextRequest) {
         UPDATE orders
         SET
           subtotal = sums.subtotal,
-          shipping = CASE WHEN sums.subtotal >= 500 THEN 0 ELSE 50 END,
-          total = sums.subtotal + CASE WHEN sums.subtotal >= 500 THEN 0 ELSE 50 END
+          shipping = 100,
+          total = sums.subtotal + 100
         FROM sums
         WHERE orders.id = ${orderId}
         RETURNING orders.code, orders.subtotal, orders.shipping, orders.total

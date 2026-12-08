@@ -1,6 +1,7 @@
 import { ensureOrderSchema, getDb } from "@/lib/db";
 import { getMaibCheckout } from "@/lib/maib";
 import { NotificationChannel, sendOrderNotifications } from "@/lib/order-notifications";
+import { sendOrderToShop } from "@/lib/eserviciiOrders";
 
 interface PaymentOrderRow {
   id: string;
@@ -25,6 +26,7 @@ interface PaymentOrderRow {
 }
 
 interface PaymentItemRow {
+  product_uid: string;
   product_name: string;
   unit_price: string;
   quantity: number;
@@ -69,11 +71,33 @@ export async function notifyOrderById(orderId: string) {
 
   try {
     const items = await sql`
-      SELECT product_name, unit_price, quantity, line_number
+      SELECT product_uid, product_name, unit_price, quantity, line_number
       FROM order_items
       WHERE order_id = ${orderId}
       ORDER BY line_number
     ` as PaymentItemRow[];
+    // După plata confirmată, comanda pleacă în programul magazinului (ERP).
+    // Funcția nu aruncă erori și nu atinge stocul sau baza de date.
+    if (order.payment_status === "paid" || order.payment_method === "cod") {
+      await sendOrderToShop({
+        id: order.id,
+        code: order.code,
+        customerName: order.customer_name,
+        phone: order.phone,
+        email: order.email,
+        address: order.address,
+        city: order.city,
+        comment: order.comment,
+        shipping: Number(order.shipping),
+        total: Number(order.total),
+        items: items.map((item) => ({
+          productUid: item.product_uid,
+          quantity: Number(item.quantity),
+          lineNumber: item.line_number,
+        })),
+      });
+    }
+
     const channels: NotificationChannel[] = [];
     if (!order.email_sent_at) channels.push("email");
     if (!order.telegram_sent_at) channels.push("telegram");

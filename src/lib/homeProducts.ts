@@ -2,18 +2,13 @@ import { getDb } from "./db";
 import type { Product } from "@/app/produse/productsData";
 
 /**
- * Produsele de pe homepage, citite direct din DB în Server Component.
- *
- * De ce aici și nu în client: secțiunea „Produse alese" pornea goală și aștepta
- * 3 requesturi API la fiecare vizită. Acum HTML-ul vine cu produsele deja în el,
- * iar clientul primește aceleași liste ca props (fără flash gol).
+ * Produsele de Crăciun de pe homepage (tagul „craciun" pus din admin),
+ * citite direct din DB în Server Component ca să apară deja în HTML.
  * Ordinea e deterministă, deci se afișează aceleași produse la fiecare accesare.
  */
 
 export type HomeProducts = {
-  top: Product[];
-  news: Product[];
-  exclusive: Product[];
+  christmas: Product[];
 };
 
 type Row = {
@@ -27,11 +22,12 @@ type Row = {
   description: string | null;
   has_image: boolean;
   image_url: string | null;
+  tags: string[] | null;
 };
 
 const COLUMNS =
-  "uid, name, price, promotion_price, depot_stock, brand, category, description, has_image, image_url";
-const LIST_SIZE = 16;
+  "uid, name, price, promotion_price, depot_stock, brand, category, description, has_image, image_url, tags";
+const LIST_SIZE = 24;
 
 function imageOf(row: Row) {
   if (row.image_url?.startsWith("/")) return row.image_url;
@@ -66,34 +62,25 @@ function mapRow(row: Row, index: number): Product {
     isNew: false,
     attributes: [],
     remain: Math.floor(Number(row.depot_stock)),
+    tags: row.tags ?? [],
   };
 }
 
 export async function getHomeProducts(): Promise<HomeProducts> {
   try {
     const sql = getDb();
-    const [firstRows, exclusiveRows] = (await Promise.all([
-      sql.query(
-        `SELECT ${COLUMNS} FROM products WHERE depot_stock > 0
-           AND ((CASE WHEN promotion_price > 0 THEN promotion_price ELSE price END) >= 35 OR show_below_min_price)
-         ORDER BY name ASC LIMIT ${LIST_SIZE * 2}`
-      ),
-      sql.query(
-        `SELECT ${COLUMNS} FROM products
-         WHERE depot_stock > 0
-           AND ((CASE WHEN promotion_price > 0 THEN promotion_price ELSE price END) >= 35 OR show_below_min_price)
-         ORDER BY (CASE WHEN promotion_price > 0 THEN promotion_price ELSE price END) DESC, name ASC
-         LIMIT ${LIST_SIZE}`
-      ),
-    ])) as [Row[], Row[]];
+    const rows = (await sql.query(
+      `SELECT ${COLUMNS} FROM products
+       WHERE depot_stock > 0
+         AND ((CASE WHEN promotion_price > 0 THEN promotion_price ELSE price END) >= 35 OR show_below_min_price)
+         AND tags @> ARRAY['craciun']::text[]
+       ORDER BY name ASC
+       LIMIT ${LIST_SIZE}`
+    )) as Row[];
 
-    const top = firstRows.slice(0, LIST_SIZE).map(mapRow);
-    const rest = firstRows.slice(LIST_SIZE, LIST_SIZE * 2);
-    const news = (rest.length > 0 ? rest : firstRows.slice(0, LIST_SIZE)).map(mapRow);
-
-    return { top, news, exclusive: exclusiveRows.map(mapRow) };
+    return { christmas: rows.map(mapRow) };
   } catch (error) {
     console.error("[home-products] nu am putut citi produsele:", error);
-    return { top: [], news: [], exclusive: [] };
+    return { christmas: [] };
   }
 }

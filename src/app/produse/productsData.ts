@@ -19,6 +19,8 @@ export interface Product {
   attributes: string[];
   uid?: string;
   remain?: number;
+  /** Etichete sezoniere (ex. „craciun"), setate din admin. */
+  tags?: string[];
 }
 
 export const PRODUCTS: Product[] = rawProducts as unknown as Product[];

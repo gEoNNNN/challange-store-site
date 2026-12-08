@@ -83,17 +83,13 @@ export default function CartDrawer() {
             </div>
             <div className={styles.totalRow}>
               <span className={styles.totalLabel}>Livrare</span>
-              <span className={totalPrice >= 500 ? styles.freeShipping : styles.totalSub}>
-                {totalPrice >= 500 ? "Gratuit 🎉" : "+50 MDL"}
-              </span>
+              <span className={styles.totalSub}>+100 MDL</span>
             </div>
-            {totalPrice < 500 && (
-              <p className={styles.shippingNote}>Livrare în aria Chișinăului · Gratuit la comenzi ≥ 500 MDL</p>
-            )}
+            <p className={styles.shippingNote}>Livrare în aria Chișinăului în 24 de ore</p>
             <div className={styles.footerDivider} />
             <div className={styles.totalRow}>
               <span className={styles.totalLabel}>Total</span>
-              <span className={styles.totalPrice}>{totalPrice >= 500 ? totalPrice : totalPrice + 50} MDL</span>
+              <span className={styles.totalPrice}>{totalPrice + 100} MDL</span>
             </div>
             <button className={styles.checkoutBtn} onClick={handleCheckout}>Finalizează comanda</button>
             <button className={styles.clearBtn} onClick={clearCart}>

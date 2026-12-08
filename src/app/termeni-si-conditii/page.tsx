@@ -85,7 +85,7 @@ const SECTIONS: Section[] = [
     title: "Condiții de livrare",
     paragraphs: [
       "După înregistrarea comenzii, Cumpărătorului i se oferă informația privind data preconizată de transmitere a comenzii de către curieri/serviciul de livrare.",
-      "Livrarea în raza municipiului Chișinău se efectuează în termen de 1–2 zile lucrătoare de la confirmarea comenzii de către operatorii noștri. Livrarea este gratuită pentru comenzile de minim 500 MDL; pentru comenzile cu valoare mai mică se achită livrarea de 50 MDL, inclusă în suma totală a tranzacției.",
+      "Livrarea în raza municipiului Chișinău se efectuează în termen de 24 de ore de la confirmarea comenzii de către operatorii noștri. Livrarea costă 100 MDL, indiferent de valoarea comenzii, și este inclusă în suma totală a tranzacției.",
       "Pentru alte localități din Republica Moldova, condițiile și termenul de livrare se confirmă individual de către operator la prelucrarea comenzii.",
       "În zilele de duminică sau sărbătoare națională nu se efectuează livrări. Termenul de livrare se poate extinde în anumite situații izolate (de exemplu: condiții meteo nefavorabile, perioadele sărbătorilor legale, probleme tehnice neprevăzute). Vă notificăm în prealabil în cazul în care întâmpinăm una dintre aceste situații.",
       "Puteți alege orice adresă pentru livrare — acasă, în oficiu sau oricare altă adresă, fără achitări suplimentare. Acceptăm o singură adresă de livrare pentru fiecare comandă; dacă aveți nevoie de livrare pe adrese diferite, vă rugăm să înregistrați comenzi separate.",
@@ -185,7 +185,7 @@ export default function TermeniPage() {
                 <BsTruck size={18} />
                 <span className={styles.factLabel}>Livrare</span>
                 <span className={styles.factValue}>
-                  1–2 zile lucrătoare în Chișinău
+                  24 de ore în Chișinău · 100 MDL
                 </span>
               </div>
               <div className={styles.fact}>

@@ -287,6 +287,20 @@
   border-bottom-color: #01934A;
 }
 
+/* Tab sezonier: roșu, ca să se vadă imediat. */
+.catTabXmas {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #b3122f;
+  font-weight: 700;
+}
+.catTabXmas:hover { color: #b3122f; }
+.catTabXmas.catTabActive {
+  color: #b3122f;
+  border-bottom-color: #b3122f;
+}
+
 /* ── Layout ── */
 .layout {
   max-width: 1760px;
@@ -783,6 +797,46 @@
 .cardList:hover {
   transform: translateY(-3px);
   box-shadow: 0 10px 32px rgba(0,0,0,0.10);
+}
+
+/* ── Card de Crăciun ── */
+.cardXmas {
+  position: relative;
+  border-color: rgba(179,18,47,0.28);
+}
+
+.cardXmas::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  z-index: 3;
+  background: linear-gradient(90deg, #b3122f, #01934A);
+}
+
+.cardXmas:hover {
+  border-color: rgba(179,18,47,0.55);
+  box-shadow: 0 20px 46px rgba(179,18,47,0.16);
+}
+
+.xmasBadge {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #c21e3c, #8e1230);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  box-shadow: 0 3px 10px rgba(143,18,48,0.35);
 }
 
 /* ── Card image ── */

@@ -251,6 +251,9 @@ export async function ensureSchema(sql: Sql) {
   await sql`ALTER TABLE products ADD COLUMN IF NOT EXISTS stock_hidden_baseline NUMERIC(12,3)`;
   // Produsele sub 35 MDL sunt ascunse pe site; coloana lasă adminul să le aprobe individual.
   await sql`ALTER TABLE products ADD COLUMN IF NOT EXISTS show_below_min_price BOOLEAN NOT NULL DEFAULT FALSE`;
+  // Etichete sezoniere (ex. „craciun"), puse din admin. Sync-ul nu le atinge.
+  await sql`ALTER TABLE products ADD COLUMN IF NOT EXISTS tags TEXT[] NOT NULL DEFAULT '{}'`;
+  await sql`CREATE INDEX IF NOT EXISTS idx_products_tags ON products USING GIN (tags)`;
   // Când a intrat produsul prima dată în baza noastră (nu data din ERP, care nu se
   // schimbă la produsele noi adăugate în alte locuri). Din el știm „ce e nou" de acum înainte.
   await sql`ALTER TABLE products ADD COLUMN IF NOT EXISTS first_seen_at TIMESTAMPTZ`;
@@ -352,5 +355,6 @@ export interface DbProduct {
   has_image:       boolean;
   image_url:       string | null;
   barcodes:        string[] | null;
+  tags:            string[];
   updated_at:      string;
 }
