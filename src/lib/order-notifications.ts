@@ -250,7 +250,8 @@ function splitTelegramMessage(lines: string[], maxLength = 3900) {
 
 async function sendTelegramOrder(order: OrderNotification) {
   const token = requireEnv("TELEGRAM_BOT_TOKEN");
-  const chatId = requireEnv("TELEGRAM_ADMIN_CHAT_ID");
+  // Unul sau mai multe grupuri, separate prin virgulă: -100...,-558...
+  const chatIds = requireEnv("TELEGRAM_ADMIN_CHAT_ID").split(/[,;\s]+/).filter(Boolean);
   const itemLines = order.items.map((item, index) =>
     `${index + 1}. ${item.quantity} × ${cleanTelegramText(item.name)} — ${formatMoney(item.unitPrice * item.quantity)}`,
   );
@@ -270,15 +271,30 @@ async function sendTelegramOrder(order: OrderNotification) {
     `TOTAL: ${formatMoney(order.total)}`,
     ...(order.comment ? ["", `Comentariu: ${cleanTelegramText(order.comment, 500)}`] : []),
   ];
+  const messages = splitTelegramMessage(lines);
 
-  for (const text of splitTelegramMessage(lines)) {
-    const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ chat_id: chatId, text }),
-    });
-    if (!response.ok) throw new Error(`Telegram request failed with status ${response.status}`);
+  const results = await Promise.allSettled(
+    chatIds.map(async (chatId) => {
+      for (const text of messages) {
+        const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ chat_id: chatId, text }),
+        });
+        if (!response.ok) throw new Error(`Telegram chat ${chatId}: status ${response.status}`);
+      }
+    }),
+  );
+
+  const failed = results
+    .map((result, index) => (result.status === "rejected" ? { chatId: chatIds[index], reason: result.reason } : null))
+    .filter((entry): entry is { chatId: string; reason: unknown } => entry !== null);
+
+  // Un grup indisponibil nu blochează restul; eroare doar dacă nu a mers niciunul.
+  for (const entry of failed) {
+    console.error(`[telegram] chat ${entry.chatId} a eșuat:`, entry.reason instanceof Error ? entry.reason.message : entry.reason);
   }
+  if (failed.length === chatIds.length) throw new Error("Telegram: niciun grup nu a primit mesajul");
 }
 
 export async function sendOrderNotifications(
