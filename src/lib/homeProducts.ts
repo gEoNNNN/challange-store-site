@@ -1,5 +1,6 @@
 import { getDb } from "./db";
 import type { Product } from "@/app/produse/productsData";
+import { classifyProductCountry, COUNTRY_LABELS } from "./productCountry";
 
 /**
  * Produsele de Crăciun de pe homepage (tagul „craciun" pus din admin),
@@ -43,6 +44,11 @@ function imageOf(row: Row) {
 function mapRow(row: Row, index: number): Product {
   const price = Number(row.price);
   const promo = Number(row.promotion_price);
+  const region = classifyProductCountry({
+    name: row.name,
+    brand: row.brand,
+    description: row.description,
+  });
   return {
     id: index + 1,
     uid: row.uid,
@@ -54,8 +60,8 @@ function mapRow(row: Row, index: number): Product {
     fullDescription: row.description || row.name,
     brand: row.brand || "Generic",
     category: row.category || "Bomboane",
-    country: "Moldova",
-    countryCode: "MD",
+    country: COUNTRY_LABELS[region],
+    countryCode: region,
     rating: 5,
     reviews: 0,
     inStock: true,

@@ -301,6 +301,44 @@
   border-bottom-color: #b3122f;
 }
 
+/* ── Country filter (sub category tabs) ── */
+.countryBarInner {
+  max-width: 1760px;
+  margin: 0 auto;
+  padding: 0 clamp(20px, 3vw, 44px) 10px;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-top: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.countryBarInner::-webkit-scrollbar { display: none; }
+
+.countryTab {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.10);
+  background: #ffffff;
+  color: #6B7280;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.18s, color 0.18s, border-color 0.18s;
+}
+
+.countryTab:hover {
+  color: #01934A;
+  border-color: #01934A;
+}
+
+.countryTabActive {
+  background: #01934A;
+  border-color: #01934A;
+  color: #ffffff;
+}
+
 /* ── Layout ── */
 .layout {
   max-width: 1760px;

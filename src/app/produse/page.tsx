@@ -12,6 +12,7 @@ import {
 import { useCart } from "../context/CartContext";
 import { useFavorites } from "../context/FavoritesContext";
 import { CATEGORIES, Product } from "./productsData";
+import { COUNTRY_FILTERS } from "../../lib/productCountry";
 import { useTranslations } from "../context/LanguageContext";
 import Footer from "../components/Footer";
 import styles from "./page.module.css";
@@ -88,6 +89,16 @@ export default function ProduseePage() {
     { value: "new",        label: t.productsPage.sortNew },
   ];
 
+  const COUNTRY_OPTIONS = [
+    { id: "", label: t.productsPage.countryAll },
+    { id: "US", label: t.productsPage.countryUS },
+    { id: "JP", label: t.productsPage.countryJP },
+    { id: "EU", label: t.productsPage.countryEU },
+    { id: "KR", label: t.productsPage.countryKR },
+    { id: "CN", label: t.productsPage.countryCN },
+    { id: "OTHER", label: t.productsPage.countryOther },
+  ];
+
   const [search, setSearch]           = useState("");
   const [sortBy, setSortBy]           = useState("featured");
   const [viewMode, setViewMode]       = useState<"grid" | "list">("grid");
@@ -96,6 +107,7 @@ export default function ProduseePage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activeCategory, setActiveCategory] = useState("Toate");
   const [xmasOnly, setXmasOnly] = useState(false);
+  const [countryFilter, setCountryFilter] = useState("");
 
   const [selCategories, setSelCategories] = useState<string[]>([]);
   const [selBrands, setSelBrands]         = useState<string[]>([]);
@@ -114,14 +126,17 @@ export default function ProduseePage() {
   }, []);
 
   // Filtrele pot veni din link (cardurile din hero: /produse?category=Băuturi).
+  /* eslint-disable react-hooks/set-state-in-effect -- sincronizare inițială din URL */
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const categories = params.getAll("category").filter(Boolean);
     const brands = params.getAll("brand").filter(Boolean);
     const term = params.get("search");
+    const country = params.get("country")?.toUpperCase() ?? "";
     if (categories.length > 0) setSelCategories(categories);
     if (brands.length > 0) setSelBrands(brands);
     if (term) setSearch(term);
+    if (COUNTRY_FILTERS.some((entry) => entry === country)) setCountryFilter(country);
     // Cardul „Vezi colecția de Crăciun" din hero: /produse?tag=craciun
     if (params.get("tag") === "craciun") {
       setXmasOnly(true);
@@ -129,9 +144,9 @@ export default function ProduseePage() {
       setSelCategories([]);
     }
   }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
-  const [allProducts, setAllProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [allProducts, setAllProducts] = useState<Product[]>([]);  const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [total, setTotal] = useState(0);
@@ -154,6 +169,7 @@ export default function ProduseePage() {
     if (activeCategory !== "Toate") categories.add(activeCategory);
     categories.forEach((category) => params.append("category", category));
     if (xmasOnly) params.set("tag", "craciun");
+    if (countryFilter) params.set("country", countryFilter);
     params.set("minPrice", String(priceRange[0]));
     if (priceRange[1] < PRICE_MAX) params.set("maxPrice", String(priceRange[1]));
 
@@ -174,7 +190,7 @@ export default function ProduseePage() {
         setLoadingMore(false);
       }
     }
-  }, [activeCategory, priceRange, search, selBrands, selCategories, sortBy, xmasOnly]);
+  }, [activeCategory, priceRange, search, selBrands, selCategories, sortBy, xmasOnly, countryFilter]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -203,7 +219,9 @@ export default function ProduseePage() {
     set(arr.includes(val) ? arr.filter((x) => x !== val) : [...arr, val]);
 
   /* ── Active filter chips ── */
+  const countryLabel = COUNTRY_OPTIONS.find((option) => option.id === countryFilter)?.label;
   const chips: { label: string; clear: () => void }[] = [
+    ...(countryFilter && countryLabel ? [{ label: countryLabel, clear: () => setCountryFilter("") }] : []),
     ...(xmasOnly ? [{ label: t.productsPage.categoryChristmas, clear: () => setXmasOnly(false) }] : []),
     ...selCategories.map((c) => ({ label: c, clear: () => setSelCategories((p) => p.filter((x) => x !== c)) })),
     ...selBrands.map((b)     => ({ label: b, clear: () => setSelBrands((p)     => p.filter((x) => x !== b)) })),
@@ -217,6 +235,7 @@ export default function ProduseePage() {
     applyPrice(PRICE_MIN, PRICE_MAX);
     setActiveCategory("Toate"); setSearch("");
     setXmasOnly(false);
+    setCountryFilter("");
   };
 
   /** Aplică prețul introdus manual, cu limite 35–4000 MDL. */
@@ -362,6 +381,17 @@ export default function ProduseePage() {
               </button>
             );
           })}
+        </div>
+        <div className={styles.countryBarInner}>
+          {COUNTRY_OPTIONS.map(({ id, label }) => (
+            <button
+              key={id || "all"}
+              className={`${styles.countryTab} ${countryFilter === id ? styles.countryTabActive : ""}`}
+              onClick={() => setCountryFilter(id)}
+            >
+              {label}
+            </button>
+          ))}
         </div>
       </div>
 

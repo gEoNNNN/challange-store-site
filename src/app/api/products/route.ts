@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb, ensureSchemaOnce, DbProduct } from "@/lib/db";
+import { classifyProductCountry, COUNTRY_FILTERS, COUNTRY_LABELS } from "@/lib/productCountry";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,11 @@ function getImageUrl(product: ProductRow) {
 function mapRow(p: ProductRow, i: number, offset = 0) {
   const price = Number(p.price);
   const promo = Number(p.promotion_price);
+  const region = classifyProductCountry({
+    name: p.name,
+    brand: p.brand,
+    description: p.description,
+  });
   return {
     id:               offset + i + 1,
     uid:              p.uid,
@@ -41,8 +47,8 @@ function mapRow(p: ProductRow, i: number, offset = 0) {
     fullDescription:  p.description || p.name,
     category:         p.category || "Bomboane",
     brand:            p.brand || "Generic",
-    country:          "Moldova",
-    countryCode:      "MD",
+    country:          COUNTRY_LABELS[region],
+    countryCode:      region,
     rating:           5,
     reviews:          0,
     inStock:          true,
@@ -96,6 +102,8 @@ export async function GET(req: NextRequest) {
     const brands = req.nextUrl.searchParams.getAll("brand").filter(Boolean);
     const categories = req.nextUrl.searchParams.getAll("category").filter(Boolean);
     const tag = req.nextUrl.searchParams.get("tag")?.trim();
+    const countryParam = req.nextUrl.searchParams.get("country")?.trim().toUpperCase();
+    const country = COUNTRY_FILTERS.find((entry) => entry === countryParam) ?? null;
     const minPriceParam = req.nextUrl.searchParams.get("minPrice");
     const maxPriceParam = req.nextUrl.searchParams.get("maxPrice");
     const minPrice = minPriceParam === null ? Number.NaN : Number(minPriceParam);
@@ -138,6 +146,23 @@ export async function GET(req: NextRequest) {
         ? `${PRICE_EXPRESSION} DESC, name ASC`
         : "name ASC";
     const where = conditions.join(" AND ");
+
+    // Țara nu există în DB: filtrăm în memorie după clasificatorul din cod.
+    if (country) {
+      const rows = (await sql.query(
+        `SELECT ${PRODUCT_COLUMNS} FROM products WHERE ${where} ORDER BY ${orderBy}`,
+        params
+      )) as ProductRow[];
+      const mapped = rows
+        .map((row, index) => mapRow(row, index))
+        .filter((item) => item.countryCode === country);
+      const total = mapped.length;
+      const items = mapped.slice(offset, offset + limit);
+      const payload = { items, total, hasMore: offset + items.length < total };
+      lastGood.set(req.nextUrl.search, { payload, at: Date.now() });
+      return NextResponse.json(payload, { headers: CACHE_HEADERS });
+    }
+
     const dataParams = [...params, limit, offset];
     const rowsQuery = `SELECT ${PRODUCT_COLUMNS} FROM products WHERE ${where} ORDER BY ${orderBy} LIMIT $${params.length + 1} OFFSET $${params.length + 2}`;
     const countQuery = `SELECT COUNT(*)::int AS total FROM products WHERE ${where}`;

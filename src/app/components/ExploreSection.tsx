@@ -7,10 +7,10 @@ import { useTranslations } from "../context/LanguageContext";
 import styles from "./ExploreSection.module.css";
 
 const CARDS = [
-  { id: "jp", color: "#FF4F4F", badge: "JP", img: "/img/jp.png" },
-  { id: "eu", color: "#8B3FD9", badge: "EU", img: "/img/eu.png" },
-  { id: "kr", color: "#C9E820", badge: "KR", img: "/img/kr.png" },
-  { id: "cn", color: "#2EC95C", badge: "CN", img: "/img/cn.png" },
+  { id: "jp", color: "#FF4F4F", badge: "JP", img: "/img/jp.png", country: "JP" },
+  { id: "eu", color: "#8B3FD9", badge: "EU", img: "/img/eu.png", country: "EU" },
+  { id: "kr", color: "#C9E820", badge: "KR", img: "/img/kr.png", country: "KR" },
+  { id: "cn", color: "#2EC95C", badge: "CN", img: "/img/cn.png", country: "CN" },
 ] as const;
 type CardId = typeof CARDS[number]["id"];
 
@@ -56,7 +56,7 @@ export default function ExploreSection() {
               style={{ objectFit: "contain", objectPosition: "bottom right" }}
             />
           </div>
-          <Link href="/produse" className={styles.cardHit} aria-label={t.explore.cardUs} />
+          <Link href="/produse?country=US" className={styles.cardHit} aria-label={t.explore.cardUs} />
         </motion.div>
 
         {/* 2×2 small cards */}
@@ -90,7 +90,7 @@ export default function ExploreSection() {
                   style={{ objectFit: "contain", objectPosition: "bottom right" }}
                 />
               </div>
-              <Link href="/produse" className={styles.cardHit} aria-label={CARD_TITLES[c.id]} />
+              <Link href={`/produse?country=${c.country}`} className={styles.cardHit} aria-label={CARD_TITLES[c.id]} />
             </motion.div>
           ))}
         </motion.div>
