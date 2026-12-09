@@ -351,6 +351,11 @@
   pointer-events: none;
 }
 
+/* Copia blurată se folosește doar pe mobil, când imaginea clară e micșorată. */
+.heroBackdrop {
+  display: none;
+}
+
 .heroImg {
   object-fit: cover;
   object-position: center right;
@@ -495,8 +500,19 @@
     );
   }
 
+  /* Doar pe mobil: imaginea clară e cu ~10% mai mică (zoom out), iar conturul
+     rămas e umplut de o copie blurată a aceleiași imagini. */
+  .heroBackdrop {
+    display: block;
+    object-fit: cover;
+    object-position: center;
+    filter: blur(26px) brightness(0.78);
+    transform: scale(1.12);
+  }
+
   .heroImg {
     object-position: 62% 28%;
+    transform: scale(0.9);
   }
 
   .heroText {
@@ -505,13 +521,6 @@
     padding: 24px 22px;
     align-items: center;
     text-align: center;
-    /* voal fin în spatele textului, ca să rămână lizibil peste cutia luminoasă */
-    background: radial-gradient(
-      120% 150% at 50% 50%,
-      rgba(6, 30, 20, 0.78) 0%,
-      rgba(6, 30, 20, 0.62) 45%,
-      rgba(6, 30, 20, 0) 78%
-    );
   }
 
   .heroText h1 {

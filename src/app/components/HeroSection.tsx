@@ -36,6 +36,15 @@ export default function HeroSection() {
     <section className={styles.hero}>
       {/* Imaginea umple tot hero-ul, textul stă peste ea. */}
       <div className={styles.heroPanel}>
+        {/* Copie blurată care umple tot panoul, sub imaginea clară. */}
+        <Image
+          src="/img/hero.jpg"
+          alt=""
+          aria-hidden="true"
+          fill
+          sizes="100vw"
+          className={styles.heroBackdrop}
+        />
         <Image
           src="/img/hero.jpg"
           alt={t.hero.titleLine3}
