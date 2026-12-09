@@ -329,7 +329,7 @@
   position: relative;
   display: flex;
   align-items: center;
-  min-height: clamp(540px, 66vh, 760px);
+  min-height: clamp(600px, 74vh, 840px);
   overflow: hidden;
   background: #0b2a1d;
   color: #fdf8ef;
@@ -409,9 +409,10 @@
 /* cardurile de categorii, mai compacte */
 .heroCards {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 14px;
-  padding: 20px 4vw 40px;
+  grid-template-columns: repeat(4, minmax(0, 232px));
+  justify-content: center;
+  gap: 12px;
+  padding: 22px 24px 40px;
   background: #f7f3ea;
 }
 
@@ -430,7 +431,7 @@
 .heroCardImg {
   position: relative;
   display: block;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 16 / 9;
   background: #f3efe6;
 }
 
@@ -439,8 +440,8 @@
 }
 
 .heroCardLabel {
-  padding: 10px 12px 13px;
-  font-size: 16px;
+  padding: 8px 10px 11px;
+  font-size: 15px;
   font-weight: 700;
   text-align: center;
 }
@@ -471,7 +472,7 @@
   .hamburger { display: inline-flex; }
 
   .heroPanel {
-    min-height: 560px;
+    min-height: 620px;
     align-items: flex-start;
   }
 
@@ -507,9 +508,9 @@
   }
 
   .heroCards {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
-    padding: 18px 5vw 36px;
+    grid-template-columns: repeat(2, minmax(0, 220px));
+    gap: 10px;
+    padding: 16px 18px 32px;
   }
 }
 
@@ -532,7 +533,7 @@
   .navCart { width: 38px; height: 38px; }
 
   .heroPanel {
-    min-height: 540px;
+    min-height: 600px;
   }
 
   .heroText {

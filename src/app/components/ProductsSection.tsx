@@ -62,9 +62,11 @@ export default function ProductsSection({ initial }: { initial?: HomeProducts })
     return () => observer.disconnect();
   }, [measure, products.length]);
 
-  // Autoplay dus-întors: la capăt inversează direcția, deci nu sare niciodată.
+  // Autoplay doar pe desktop: pe telefon cardurile se mișcă sub deget și click-urile
+  // ajung pe alt card („Adaugă în coș" părea că nu merge).
   useEffect(() => {
     if (maxIndex === 0) return;
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
     const timer = setInterval(() => {
       if (pausedRef.current || dragRef.current) return;
       setIndex((current) => {
@@ -108,6 +110,9 @@ export default function ProductsSection({ initial }: { initial?: HomeProducts })
     if (step > 0) {
       setIndex(Math.min(maxIndex, Math.max(0, Math.round(drag.offset / step))));
     }
+    // După un drag, click-ul care urmează e anulat; dacă nu vine niciunul (atingere),
+    // starea nu trebuie să rămână blocată și să înghită următorul tap.
+    window.setTimeout(() => { suppressClickRef.current = false; }, 250);
   };
 
   const onViewportClickCapture = (event: React.MouseEvent<HTMLDivElement>) => {
@@ -222,7 +227,13 @@ export default function ProductsSection({ initial }: { initial?: HomeProducts })
                         <span className={styles.cardPrice}>{p.price} MDL</span>
                       </div>
                     </Link>
-                    <button className={`${styles.cardBtn} snowCap`} onClick={() => addToCart(p)}>{t.productsSection.addToCart}</button>
+                    <button
+                      className={`${styles.cardBtn} snowCap`}
+                      onPointerDown={(event) => event.stopPropagation()}
+                      onClick={() => addToCart(p)}
+                    >
+                      {t.productsSection.addToCart}
+                    </button>
                   </div>
                 ))}
               </div>
