@@ -394,25 +394,25 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding: 16px 28px;
+  padding: 16px 30px;
   border-radius: 999px;
-  background: #f7ecd7;
-  color: #14301f;
+  background: linear-gradient(180deg, #d8233f 0%, #ad1129 100%);
+  color: #ffffff;
   font-size: 17px;
   font-weight: 700;
   text-decoration: none;
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
-  transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+  box-shadow: 0 14px 34px rgba(173, 17, 41, 0.45);
+  transition: transform 0.2s, box-shadow 0.2s, filter 0.2s;
   animation: heroFadeUp 0.7s 0.45s both cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* cardurile de categorii, mai compacte */
 .heroCards {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 272px));
+  grid-template-columns: repeat(4, minmax(0, 300px));
   justify-content: center;
-  gap: 14px;
-  padding: 24px 24px 44px;
+  gap: 22px;
+  padding: 28px 24px 48px;
   background: #f7f3ea;
 }
 
@@ -448,9 +448,9 @@
 
 @media (hover: hover) and (pointer: fine) {
   .heroCta:hover {
-    background: #ffffff;
+    filter: brightness(1.08);
     transform: translateY(-2px);
-    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.32);
+    box-shadow: 0 18px 40px rgba(173, 17, 41, 0.55);
   }
 
   .heroCard:hover {
@@ -508,9 +508,9 @@
   }
 
   .heroCards {
-    grid-template-columns: repeat(2, minmax(0, 250px));
-    gap: 10px;
-    padding: 16px 18px 32px;
+    grid-template-columns: repeat(2, minmax(0, 265px));
+    gap: 14px;
+    padding: 18px 16px 34px;
   }
 }
 
