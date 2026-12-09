@@ -502,6 +502,23 @@
     text-shadow: 0 2px 14px rgba(4, 18, 12, 0.75), 0 1px 3px rgba(4, 18, 12, 0.6);
   }
 
+  /* Cețe neregulată în spatele textului: pete radiale suprapuse, estompate
+     puternic — fără margini drepte, fără dreptunghi. */
+  .heroText::before {
+    content: "";
+    position: absolute;
+    inset: -22% -12%;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(48% 52% at 24% 28%, rgba(5, 26, 17, 0.92) 0%, rgba(5, 26, 17, 0.62) 52%, transparent 84%),
+      radial-gradient(46% 50% at 78% 36%, rgba(5, 26, 17, 0.9) 0%, rgba(5, 26, 17, 0.58) 54%, transparent 86%),
+      radial-gradient(58% 46% at 38% 76%, rgba(5, 26, 17, 0.9) 0%, rgba(5, 26, 17, 0.6) 50%, transparent 82%),
+      radial-gradient(42% 40% at 86% 84%, rgba(5, 26, 17, 0.82) 0%, transparent 80%),
+      radial-gradient(74% 76% at 50% 52%, rgba(5, 26, 17, 0.62) 0%, rgba(5, 26, 17, 0.34) 62%, transparent 92%);
+    filter: blur(28px);
+  }
+
   .heroText h1 {
     font-size: clamp(32px, 9vw, 52px);
     margin-bottom: 12px;
