@@ -406,20 +406,6 @@
   animation: heroFadeUp 0.7s 0.45s both cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Zăpada de pe buton: o peliculă subțire care se sprijină pe marginea de sus. */
-.heroCta::before {
-  left: -0.12em;
-  right: -0.12em;
-  top: -0.3em;
-  height: 0.46em;
-  border-radius: 48% 52% 45% 45% / 100% 100% 55% 55%;
-  box-shadow: 0 0.04em 0.1em rgba(60, 20, 25, 0.3);
-}
-
-.heroCta::after {
-  display: none;
-}
-
 /* cardurile de categorii, mai compacte */
 .heroCards {
   display: grid;
