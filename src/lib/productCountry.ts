@@ -19,7 +19,7 @@ export const COUNTRY_LABELS: Record<CountryRegion, string> = {
   EU: "Europa",
   KR: "Coreea",
   CN: "China",
-  OTHER: "Altele",
+  OTHER: "Internațional",
 };
 
 export const COUNTRY_FILTERS: CountryRegion[] = ["US", "JP", "EU", "KR", "CN", "OTHER"];

@@ -59,7 +59,7 @@ function mapRow(row: Row, index: number): Product {
     description: row.description || row.name,
     fullDescription: row.description || row.name,
     brand: row.brand || "Generic",
-    category: row.category || "Bomboane",
+    category: row.category || "Altele",
     country: COUNTRY_LABELS[region],
     countryCode: region,
     rating: 5,

@@ -6,4 +6,5 @@ export const PRODUCT_CATEGORIES = [
   "Gumă & Jeleuri",
   "Instant & Ramen",
   "Snacks & Chips",
+  "Altele",
 ] as const;

@@ -240,7 +240,7 @@ export function inferProductCategory(sourceName: string, suppliedBrand?: string 
   if (biscuitScore > 0 && biscuitScore >= scores[winner]) {
     return scores["Ciocolată"] > 0 ? "Ciocolată" : "Snacks & Chips";
   }
-  return hasOtherSignal ? winner : "Bomboane";
+  return hasOtherSignal ? winner : "Altele";
 }
 
 export function inferProductBrand(sourceName: string, suppliedBrand?: string | null) {

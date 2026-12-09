@@ -45,7 +45,7 @@ function mapRow(p: ProductRow, i: number, offset = 0) {
     img:              getImageUrl(p),
     description:      p.description || p.name,
     fullDescription:  p.description || p.name,
-    category:         p.category || "Bomboane",
+    category:         p.category || "Altele",
     brand:            p.brand || "Generic",
     country:          COUNTRY_LABELS[region],
     countryCode:      region,
