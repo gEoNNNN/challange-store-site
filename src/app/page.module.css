@@ -395,34 +395,16 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding: 16px 30px;
+  padding: 13px 26px;
   border-radius: 999px;
   background: linear-gradient(180deg, #d8233f 0%, #ad1129 100%);
   color: #ffffff;
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 700;
   text-decoration: none;
   box-shadow: 0 14px 34px rgba(173, 17, 41, 0.45);
   transition: transform 0.2s, box-shadow 0.2s, filter 0.2s;
   animation: heroFadeUp 0.7s 0.45s both cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/* Zăpada de pe butonul din hero: un strat gros care se sprijină pe buton,
-   cu picături care se scurg pe el — proporțional cu înălțimea butonului.
-   snowCap e clasă globală, deci :global ca să nu fie hașurată de CSS Modules. */
-.heroCta:global(.snowCap)::before {
-  left: -0.15em;
-  right: -0.15em;
-  top: -0.95em;
-  height: 1.35em;
-  border-radius: 42% 58% 40% 40% / 100% 100% 60% 60%;
-}
-
-.heroCta:global(.snowCap)::after {
-  left: -0.15em;
-  right: -0.15em;
-  top: 0.3em;
-  height: 0.85em;
 }
 
 /* cardurile de categorii, mai compacte */
