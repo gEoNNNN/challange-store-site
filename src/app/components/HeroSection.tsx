@@ -53,7 +53,7 @@ export default function HeroSection() {
             <span className={styles.heroAccent}>{t.hero.titleLine3}</span>
           </h1>
           <p>{t.hero.desc}</p>
-          <Link className={styles.heroCta} href="/produse">
+          <Link className={styles.heroCta} href="/produse?tag=craciun">
             {t.hero.ctaBuy} <span aria-hidden="true">→</span>
           </Link>
         </div>

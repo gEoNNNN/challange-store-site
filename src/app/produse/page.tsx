@@ -122,6 +122,12 @@ export default function ProduseePage() {
     if (categories.length > 0) setSelCategories(categories);
     if (brands.length > 0) setSelBrands(brands);
     if (term) setSearch(term);
+    // Cardul „Vezi colecția de Crăciun" din hero: /produse?tag=craciun
+    if (params.get("tag") === "craciun") {
+      setXmasOnly(true);
+      setActiveCategory("Toate");
+      setSelCategories([]);
+    }
   }, []);
 
   const [allProducts, setAllProducts] = useState<Product[]>([]);
