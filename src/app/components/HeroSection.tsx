@@ -34,7 +34,16 @@ export default function HeroSection() {
 
   return (
     <section className={styles.hero}>
+      {/* Imaginea umple tot hero-ul, textul stă peste ea. */}
       <div className={styles.heroPanel}>
+        <Image
+          src="/img/hero.jpg"
+          alt={t.hero.titleLine3}
+          fill
+          sizes="100vw"
+          className={styles.heroImg}
+          priority
+        />
         <div className={styles.heroText}>
           <h1>
             {t.hero.titleLine1}
@@ -47,16 +56,6 @@ export default function HeroSection() {
           <Link className={styles.heroCta} href="/produse">
             {t.hero.ctaBuy} <span aria-hidden="true">→</span>
           </Link>
-        </div>
-        <div className={styles.heroMedia}>
-          <Image
-            src="/img/hero.jpg"
-            alt={t.hero.titleLine3}
-            fill
-            sizes="(max-width: 960px) 100vw, 48vw"
-            className={styles.heroImg}
-            priority
-          />
         </div>
       </div>
 
