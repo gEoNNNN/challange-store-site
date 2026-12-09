@@ -405,6 +405,22 @@
   box-shadow: 0 14px 34px rgba(173, 17, 41, 0.45);
   transition: transform 0.2s, box-shadow 0.2s, filter 0.2s;
   animation: heroFadeUp 0.7s 0.45s both cubic-bezier(0.22, 1, 0.36, 1);
+  overflow: hidden; /* zăpada e tăiată exact de forma pill-ului: nu iese din buton */
+}
+
+/* Zăpada stă în interiorul butonului, lipită de marginea de sus și tăiată
+   de colțurile rotunde. Fără ieșiri în afară, fără goluri la colțuri. */
+.heroCta:global(.snowCap)::before {
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 0.9em;
+  border-radius: 0 0 46% 46% / 0 0 100% 100%;
+  box-shadow: none;
+}
+
+.heroCta:global(.snowCap)::after {
+  display: none;
 }
 
 /* cardurile de categorii, mai compacte */
