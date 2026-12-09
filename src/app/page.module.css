@@ -368,9 +368,9 @@
 
 .heroText h1 {
   font-family: var(--app-font-heading);
-  font-size: clamp(42px, 5vw, 74px);
+  font-size: clamp(46px, 5.6vw, 90px);
   font-weight: 900;
-  line-height: 0.98;
+  line-height: 1.0;
   letter-spacing: -0.03em;
   color: #fdf8ef;
   margin: 0 0 22px;
@@ -378,7 +378,7 @@
 }
 
 .heroAccent {
-  color: #f0c987;
+  color: #e63946;
 }
 
 .heroText p {
@@ -486,24 +486,28 @@
   .hamburger { display: inline-flex; }
 
   .heroPanel {
-    min-height: 680px;
-    align-items: flex-start;
+    min-height: 620px;
+    align-items: flex-end;
   }
 
-  /* Pe mobil textul stă sus, peste partea verde a imaginii — întărim umbra. */
+  /* Pe mobil textul stă jos, peste partea întunecată; cutia cu dulciuri rămâne sus. */
   .heroPanel::before {
     background: linear-gradient(
       180deg,
-      rgba(6, 30, 20, 0.94) 0%,
-      rgba(6, 30, 20, 0.88) 38%,
-      rgba(6, 30, 20, 0.52) 62%,
-      rgba(6, 30, 20, 0.12) 85%,
-      transparent 100%
+      rgba(6, 30, 20, 0) 0%,
+      rgba(6, 30, 20, 0.1) 34%,
+      rgba(6, 30, 20, 0.62) 62%,
+      rgba(6, 30, 20, 0.92) 84%,
+      rgba(6, 30, 20, 0.97) 100%
     );
   }
 
+  .heroImg {
+    object-position: 62% 30%;
+  }
+
   .heroText {
-    padding-top: 56px;
+    padding: 28px 20px 40px;
   }
 
   .heroText {
@@ -514,7 +518,7 @@
   }
 
   .heroText h1 {
-    font-size: clamp(34px, 7.2vw, 50px);
+    font-size: clamp(38px, 8.6vw, 56px);
   }
 
   .heroText p {
@@ -547,11 +551,11 @@
   .navCart { width: 38px; height: 38px; }
 
   .heroPanel {
-    min-height: 640px;
+    min-height: 600px;
   }
 
   .heroText {
-    padding-top: 34px;
+    padding: 20px 18px 34px;
   }
 
   .heroImg {
@@ -563,8 +567,8 @@
   }
 
   .heroText h1 {
-    font-size: clamp(30px, 9vw, 40px);
-    margin-bottom: 14px;
+    font-size: clamp(34px, 10.2vw, 44px);
+    margin-bottom: 12px;
   }
 
   .heroText p {
@@ -594,7 +598,7 @@
 }
 
 @media (max-width: 400px) {
-  .heroText h1 { font-size: 27px; }
+  .heroText h1 { font-size: 31px; }
   .heroCards { gap: 8px; }
   .heroCardLabel { font-size: 13px; }
 }

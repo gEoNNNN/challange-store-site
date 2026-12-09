@@ -48,9 +48,7 @@ export default function HeroSection() {
           <h1>
             {t.hero.titleLine1}
             <br />
-            {t.hero.titleLine2}
-            <br />
-            <span className={styles.heroAccent}>{t.hero.titleLine3}</span>
+            {t.hero.titleLine2} <span className={styles.heroAccent}>{t.hero.titleLine3}</span>
           </h1>
           <p>{t.hero.desc}</p>
           <Link className={`${styles.heroCta} snowCap`} href="/produse?tag=craciun">
