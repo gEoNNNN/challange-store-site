@@ -488,6 +488,11 @@
     object-position: 62% 28%;
   }
 
+  /* Fără umbrire pe laterale: imaginea rămâne curată pe toată lățimea. */
+  .heroPanel::before {
+    background: none;
+  }
+
   .heroText {
     max-width: none;
     width: 100%;
