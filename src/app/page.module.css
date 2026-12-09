@@ -407,12 +407,22 @@
   animation: heroFadeUp 0.7s 0.45s both cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Zăpada de pe butonul din hero: mai scurtă decât butonul, doar pe mijloc.
-   snowCap e clasă globală, deci trebuie :global ca să nu fie hașurată de CSS Modules. */
-.heroCta:global(.snowCap)::before,
+/* Zăpada de pe butonul din hero: un strat gros care se sprijină pe buton,
+   cu picături care se scurg pe el — proporțional cu înălțimea butonului.
+   snowCap e clasă globală, deci :global ca să nu fie hașurată de CSS Modules. */
+.heroCta:global(.snowCap)::before {
+  left: -0.15em;
+  right: -0.15em;
+  top: -0.95em;
+  height: 1.35em;
+  border-radius: 42% 58% 40% 40% / 100% 100% 60% 60%;
+}
+
 .heroCta:global(.snowCap)::after {
-  left: 16%;
-  right: 16%;
+  left: -0.15em;
+  right: -0.15em;
+  top: 0.3em;
+  height: 0.85em;
 }
 
 /* cardurile de categorii, mai compacte */
