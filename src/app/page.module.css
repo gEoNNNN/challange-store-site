@@ -467,61 +467,68 @@
    RESPONSIVE
 ───────────────────────────────────────── */
 @media (max-width: 960px) {
-  .nav { position: relative; }
+.nav { position: relative; }
   .navLinks { display: none; }
   .navLogin { display: none; }
   .hamburger { display: inline-flex; }
-
-  .heroPanel {
-    min-height: 620px;
-    align-items: flex-end;
-  }
-
-  /* Pe mobil textul stă jos, peste partea întunecată; cutia cu dulciuri rămâne sus. */
-  .heroPanel::before {
-    background: linear-gradient(
-      180deg,
-      rgba(6, 30, 20, 0) 0%,
-      rgba(6, 30, 20, 0.1) 34%,
-      rgba(6, 30, 20, 0.62) 62%,
-      rgba(6, 30, 20, 0.92) 84%,
-      rgba(6, 30, 20, 0.97) 100%
-    );
-  }
-
-  .heroImg {
-    object-position: 62% 30%;
-  }
-
-  .heroText {
-    padding: 28px 20px 40px;
-  }
-
-  .heroText {
-    max-width: none;
-    padding: 64px 7vw;
-    align-items: flex-start;
-    text-align: left;
-  }
-
-  .heroText h1 {
-    font-size: clamp(34px, 8.2vw, 56px);
-    white-space: nowrap;
-  }
-
-  .heroText p {
-    max-width: 40ch;
-  }
 
   .heroCards {
     grid-template-columns: repeat(2, minmax(0, 265px));
     gap: 18px;
     padding: 18px 16px 34px;
   }
+/* ── hero pe ecran mic: imaginea sus, textul lipit de colțul jos-stânga ── */
+  .heroPanel {
+    min-height: min(680px, 92svh);
+    align-items: flex-end;
+  }
+
+  .heroPanel::before {
+    background: linear-gradient(
+      180deg,
+      rgba(6, 30, 20, 0) 0%,
+      rgba(6, 30, 20, 0.08) 36%,
+      rgba(6, 30, 20, 0.58) 64%,
+      rgba(6, 30, 20, 0.92) 86%,
+      rgba(6, 30, 20, 0.98) 100%
+    );
+  }
+
+  .heroImg {
+    object-position: 62% 28%;
+  }
+
+  .heroText {
+    max-width: none;
+    padding: 24px 22px 36px;
+  }
+
+  .heroText h1 {
+    font-size: clamp(32px, 9vw, 52px);
+    margin-bottom: 12px;
+    white-space: nowrap;
+  }
+
+  .heroText p {
+    max-width: 30ch;
+    font-size: 14.5px;
+    margin-bottom: 18px;
+  }
+
+  .heroCta {
+    padding: 12px 22px;
+    font-size: 14.5px;
+  }
+
+  .heroCards {
+    grid-template-columns: repeat(2, minmax(0, 265px));
+    gap: 14px;
+    padding: 18px 16px 34px;
+  }
 }
 
 @media (max-width: 600px) {
-  .nav {
+.nav {
     padding: 12px 16px;
   }
 
@@ -538,37 +545,41 @@
   .navCta { display: none; }
   .navCart { width: 38px; height: 38px; }
 
-  .heroPanel {
-    min-height: 600px;
+  .heroCards {
+    gap: 10px;
+    padding: 14px 14px 28px;
+  }
+
+  .heroCardImg {
+    aspect-ratio: 4 / 3;
+  }
+
+  .heroCardLabel {
+    padding: 8px 8px 11px;
+    font-size: 14px;
+  }
+.heroPanel {
+    min-height: min(640px, 90svh);
   }
 
   .heroText {
-    padding: 20px 18px 34px;
-  }
-
-  .heroImg {
-    object-position: 68% center;
-  }
-
-  .heroText {
-    padding: 40px 20px 44px;
+    padding: 20px 18px 30px;
   }
 
   .heroText h1 {
-    font-size: clamp(28px, 10vw, 42px);
-    margin-bottom: 12px;
+    font-size: clamp(28px, 9.6vw, 38px);
+    margin-bottom: 10px;
     white-space: nowrap;
   }
 
   .heroText p {
-    font-size: 15px;
-    margin-bottom: 22px;
-    max-width: 30ch;
+    font-size: 14px;
+    margin-bottom: 16px;
   }
 
   .heroCta {
-    padding: 13px 22px;
-    font-size: 15px;
+    padding: 11px 20px;
+    font-size: 14px;
   }
 
   .heroCards {
@@ -587,7 +598,9 @@
 }
 
 @media (max-width: 400px) {
-  .heroText h1 { font-size: 29px; }
+.heroCards { gap: 8px; }
+  .heroCardLabel { font-size: 13px; }
+.heroText h1 { font-size: 27px; }
   .heroCards { gap: 8px; }
   .heroCardLabel { font-size: 13px; }
 }
