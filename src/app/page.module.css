@@ -371,6 +371,7 @@
   font-size: clamp(46px, 5.6vw, 90px);
   font-weight: 900;
   line-height: 1.0;
+  white-space: nowrap;
   letter-spacing: -0.03em;
   color: #fdf8ef;
   margin: 0 0 22px;
@@ -404,6 +405,14 @@
   box-shadow: 0 14px 34px rgba(173, 17, 41, 0.45);
   transition: transform 0.2s, box-shadow 0.2s, filter 0.2s;
   animation: heroFadeUp 0.7s 0.45s both cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Zăpada de pe butonul din hero: mai scurtă decât butonul, doar pe mijloc.
+   snowCap e clasă globală, deci trebuie :global ca să nu fie hașurată de CSS Modules. */
+.heroCta:global(.snowCap)::before,
+.heroCta:global(.snowCap)::after {
+  left: 16%;
+  right: 16%;
 }
 
 /* cardurile de categorii, mai compacte */
@@ -504,7 +513,8 @@
   }
 
   .heroText h1 {
-    font-size: clamp(38px, 8.6vw, 56px);
+    font-size: clamp(34px, 8.2vw, 56px);
+    white-space: nowrap;
   }
 
   .heroText p {
@@ -553,8 +563,9 @@
   }
 
   .heroText h1 {
-    font-size: clamp(34px, 10.2vw, 44px);
+    font-size: clamp(28px, 10vw, 42px);
     margin-bottom: 12px;
+    white-space: nowrap;
   }
 
   .heroText p {
@@ -584,7 +595,7 @@
 }
 
 @media (max-width: 400px) {
-  .heroText h1 { font-size: 31px; }
+  .heroText h1 { font-size: 29px; }
   .heroCards { gap: 8px; }
   .heroCardLabel { font-size: 13px; }
 }
