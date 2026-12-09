@@ -245,7 +245,7 @@ export default function AdminProducts() {
         .map((sender: { email?: string; active?: boolean }) => `${sender.email ?? "—"}${sender.active ? "" : " (inactiv)"}`)
         .join(", ");
       setTestNotice([
-        data.keyPresent ? "Cheie Brevo: setată" : "Cheie Brevo: LIPSEȘTE",
+        data.keyPresent ? `Cheie Brevo: setată (${data.keyHint ?? "—"})` : "Cheie Brevo: LIPSEȘTE",
         `Expeditor: ${data.from ?? "—"}`,
         data.account ? `Cont Brevo: ${data.account.email ?? "—"}` : null,
         `Expeditor verificat: ${data.senderFound ? "DA" : "NU"}`,

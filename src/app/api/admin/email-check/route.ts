@@ -17,6 +17,8 @@ export async function GET(req: NextRequest) {
   const name = process.env.ORDER_FROM_NAME?.trim();
   const result = {
     keyPresent: Boolean(key),
+    // Primele/ultimele caractere, ca să compari cheia din producție cu cea locală.
+    keyHint: key ? `${key.slice(0, 6)}…${key.slice(-4)}` : null,
     from: from ?? null,
     name: name ?? null,
     account: null as BrevoAccount | null,
