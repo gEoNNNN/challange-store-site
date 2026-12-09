@@ -195,6 +195,29 @@
   border-color: #01934a;
 }
 
+.categorySelect {
+  max-width: 190px;
+  padding: 9px 11px;
+  border: 1px solid #d5dbd8;
+  border-radius: 10px;
+  font-size: 13px;
+  background: #fff;
+  color: #2b2b2b;
+}
+
+.categorySelect:focus {
+  outline: 2px solid rgba(1, 147, 74, 0.25);
+  border-color: #01934a;
+}
+
+.categoryRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #6b7280;
+}
+
 .brandBox {
   display: flex;
   flex-wrap: wrap;

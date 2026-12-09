@@ -69,6 +69,8 @@ export async function GET(req: NextRequest) {
       conditions.push(`(name ILIKE ${placeholder} OR COALESCE(source_name, '') ILIKE ${placeholder} OR COALESCE(brand, '') ILIKE ${placeholder})`);
     }
     if (brands.length > 0) conditions.push(`brand = ANY(${add(brands)}::text[])`);
+    const category = params.get("category")?.trim();
+    if (category) conditions.push(`category = ${add(category)}`);
     if (params.get("minPrice") !== null && Number.isFinite(minPrice)) conditions.push(`${PRICE} >= ${add(minPrice)}`);
     if (params.get("maxPrice") !== null && Number.isFinite(maxPrice)) conditions.push(`${PRICE} <= ${add(maxPrice)}`);
 

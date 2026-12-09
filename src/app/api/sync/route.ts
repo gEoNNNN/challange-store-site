@@ -187,7 +187,12 @@ async function runSync() {
               ELSE ${center}
             END,
             brand           = EXCLUDED.brand,
-            category        = EXCLUDED.category,
+            -- Categoria aleasă manual din admin (marker cat:) nu se suprascrie la sync.
+            category        = CASE
+              WHEN EXISTS (SELECT 1 FROM unnest(products.tags) t WHERE t LIKE 'cat:%')
+                THEN products.category
+              ELSE EXCLUDED.category
+            END,
             description     = COALESCE(NULLIF(EXCLUDED.description, ''), products.description),
             unit_name       = EXCLUDED.unit_name,
             has_image       = EXCLUDED.has_image,

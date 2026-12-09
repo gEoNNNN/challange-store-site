@@ -6,6 +6,7 @@ import {
   BsArrowCounterclockwise, BsBoxSeam, BsCheckCircleFill, BsGrid3X3Gap, BsImage, BsListUl, BsSearch, BsSlashCircle, BsSnow, BsX,
 } from "react-icons/bs";
 import { PRODUCT_TAGS } from "@/lib/productTags";
+import { PRODUCT_CATEGORIES } from "@/lib/productCategories";
 import styles from "../admin.module.css";
 
 interface AdminProduct {
@@ -56,6 +57,8 @@ export default function AdminProducts() {
   const [scope, setScope] = useState<"visible" | "hidden">("visible");
   const [reasons, setReasons] = useState<string[]>([]);
   const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
+  const [categoryFilter, setCategoryFilter] = useState("");
+  const [categoryUid, setCategoryUid] = useState<string | null>(null);
   const [brandOptions, setBrandOptions] = useState<{ brand: string; count: number }[]>([]);
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
@@ -102,6 +105,7 @@ export default function AdminProducts() {
         if (reasons.length > 0) params.set("reason", reasons.join(","));
       }
       selectedBrands.forEach((brand) => params.append("brand", brand));
+      if (categoryFilter) params.set("category", categoryFilter);
       if (priceFilter.min !== null) params.set("minPrice", String(priceFilter.min));
       if (priceFilter.max !== null) params.set("maxPrice", String(priceFilter.max));
       const response = await fetch(`/api/admin/products?${params}`, { headers: authHeaders(token) });
@@ -117,7 +121,7 @@ export default function AdminProducts() {
     } finally {
       setLoading(false);
     }
-  }, [query, scope, reasons, selectedBrands, priceFilter, token]);
+  }, [query, scope, reasons, selectedBrands, priceFilter, token, categoryFilter]);
 
   useEffect(() => {
     if (authorized) loadProducts(0, true);
@@ -289,6 +293,34 @@ export default function AdminProducts() {
       setTestNotice("Testul nu a putut fi trimis.");
     } finally {
       setTestBusy(false);
+    }
+  }
+
+  async function changeCategory(product: AdminProduct, category: string) {
+    if (category === product.category) return;
+    setCategoryUid(product.uid);
+    try {
+      const response = await fetch("/api/admin/product-category", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders(token) },
+        body: JSON.stringify({ uid: product.uid, category }),
+      });
+      if (response.status === 401) { setAuthorized(false); return; }
+      const data = await response.json();
+      if (!response.ok || !data.ok) {
+        setToast({ text: data.error ?? "Categoria nu a putut fi salvată.", ok: false });
+        return;
+      }
+      const movedOut = Boolean(categoryFilter) && data.category !== categoryFilter;
+      setItems((prev) => prev
+        .map((item) => (item.uid === product.uid ? { ...item, category: data.category, tags: data.tags } : item))
+        .filter((item) => !(movedOut && item.uid === product.uid)));
+      if (movedOut) setTotal((prev) => Math.max(prev - 1, 0));
+      setToast({ text: `Categoria a fost schimbată în „${category}”.`, ok: true });
+    } catch {
+      setToast({ text: "Categoria nu a putut fi salvată.", ok: false });
+    } finally {
+      setCategoryUid(null);
     }
   }
 
@@ -474,6 +506,17 @@ export default function AdminProducts() {
         <button className={styles.searchBtn} onClick={() => { setQuery(search.trim()); loadProducts(0, true); }}>
           Caută
         </button>
+        <select
+          className={styles.categorySelect}
+          value={categoryFilter}
+          onChange={(event) => setCategoryFilter(event.target.value)}
+          aria-label="Filtrează după categorie"
+        >
+          <option value="">Toate categoriile</option>
+          {PRODUCT_CATEGORIES.map((category) => (
+            <option key={category} value={category}>{category}</option>
+          ))}
+        </select>
         {scope === "visible" && (
           <>
             <button className={styles.searchBtn} onClick={() => setSelected(new Set(items.map((item) => item.uid)))}>
@@ -576,8 +619,25 @@ export default function AdminProducts() {
                 <h2 className={styles.cardName}>{product.name}</h2>
                 <p className={styles.cardMeta}>
                   {product.brand || "—"} · {Number(product.effective_price).toFixed(2)} lei · stoc {Number(product.depot_stock).toFixed(0)}
+                  {product.category ? ` · ${product.category}` : ""}
                   {scope === "hidden" && ` · ${hiddenReason(product)}`}
                 </p>
+                <label className={styles.categoryRow}>
+                  <span>Categorie</span>
+                  <select
+                    className={styles.categorySelect}
+                    value={product.category ?? ""}
+                    onChange={(event) => changeCategory(product, event.target.value)}
+                    disabled={categoryUid === product.uid}
+                  >
+                    {product.category && !(PRODUCT_CATEGORIES as readonly string[]).includes(product.category) && (
+                      <option value={product.category}>{product.category}</option>
+                    )}
+                    {PRODUCT_CATEGORIES.map((category) => (
+                      <option key={category} value={category}>{category}</option>
+                    ))}
+                  </select>
+                </label>
                 <p className={styles.cardDesc}>
                   {product.description_length > 0 ? `${product.description_length} caractere descriere` : "fără descriere"}
                 </p>
