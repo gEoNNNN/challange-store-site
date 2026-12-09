@@ -1,80 +1,102 @@
 .wrap {
-  padding: 0 0 60px;
-  background: #f7f3ea;
-}
-
-.panel {
-  display: grid;
-  grid-template-columns: 1.05fr 1fr;
-  align-items: stretch;
-  min-height: 560px;
+  position: relative;
+  min-height: calc(100vh - 80px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 56px 20px 72px;
   overflow: hidden;
   background:
-    radial-gradient(110% 90% at 10% 0%, rgba(1, 147, 74, 0.28), transparent 55%),
-    linear-gradient(120deg, #0b2a1d 0%, #0e3724 55%, #123f2a 100%);
+    radial-gradient(90% 70% at 50% 0%, rgba(1, 147, 74, 0.22), transparent 60%),
+    linear-gradient(160deg, #0b2a1d 0%, #0e3724 60%, #0b2a1d 100%);
   color: #fdf8ef;
 }
 
-.text {
+.inner {
+  position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  align-items: flex-start;
-  padding: 64px 3vw 64px 6vw;
+  align-items: center;
+  text-align: center;
+  max-width: 640px;
+}
+
+.media {
+  position: relative;
+  width: min(72vw, 340px);
+  margin-bottom: 28px;
+}
+
+.glow {
+  position: absolute;
+  inset: -12%;
+  z-index: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, rgba(1, 147, 74, 0.45), transparent 65%);
+  filter: blur(40px);
+}
+
+.img {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: auto;
+  border-radius: 22px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
 }
 
 .badge {
   display: inline-flex;
-  align-items: center;
-  padding: 6px 14px;
+  padding: 7px 16px;
   border-radius: 999px;
-  background: rgba(240, 201, 135, 0.16);
+  background: rgba(240, 201, 135, 0.14);
   border: 1px solid rgba(240, 201, 135, 0.45);
   color: #f0c987;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  margin-bottom: 18px;
+  margin-bottom: 16px;
 }
 
-.text h1 {
+.title {
   font-family: var(--app-font-heading);
-  font-size: clamp(38px, 4.4vw, 64px);
+  font-size: clamp(32px, 5vw, 54px);
   font-weight: 900;
-  line-height: 1;
+  line-height: 1.05;
   letter-spacing: -0.03em;
-  margin: 0 0 20px;
+  margin: 0 0 14px;
 }
 
 .accent {
   color: #f0c987;
 }
 
-.text p {
-  font-size: clamp(15px, 1.15vw, 18px);
+.text {
+  font-size: clamp(15px, 1.2vw, 18px);
   line-height: 1.6;
-  color: rgba(253, 248, 239, 0.82);
-  max-width: 42ch;
-  margin: 0 0 30px;
+  color: rgba(253, 248, 239, 0.8);
+  margin: 0 0 28px;
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 12px;
 }
 
 .primary {
   display: inline-flex;
   align-items: center;
-  padding: 15px 26px;
+  padding: 15px 28px;
   border-radius: 999px;
   background: #f7ecd7;
   color: #14301f;
   font-size: 16px;
   font-weight: 700;
   text-decoration: none;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
   transition: transform 0.2s, background 0.2s;
 }
 
@@ -83,40 +105,22 @@
   align-items: center;
   padding: 14px 24px;
   border-radius: 999px;
-  border: 1px solid rgba(253, 248, 239, 0.35);
+  border: 1px solid rgba(253, 248, 239, 0.32);
   color: #fdf8ef;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   text-decoration: none;
   transition: background 0.2s, border-color 0.2s;
 }
 
-.media {
-  position: relative;
-  min-height: 320px;
-}
-
-.img {
-  object-fit: cover;
-  object-position: center;
-}
-
 @media (hover: hover) and (pointer: fine) {
   .primary:hover { background: #ffffff; transform: translateY(-2px); }
-  .secondary:hover { background: rgba(253, 248, 239, 0.1); border-color: rgba(253, 248, 239, 0.6); }
-}
-
-@media (max-width: 960px) {
-  .panel { grid-template-columns: 1fr; min-height: auto; }
-  .media { order: -1; aspect-ratio: 16 / 10; min-height: 0; }
-  .text { padding: 32px 6vw 40px; align-items: center; text-align: center; }
-  .text h1 { font-size: clamp(32px, 8vw, 44px); }
-  .text p { max-width: 48ch; }
-  .actions { justify-content: center; }
+  .secondary:hover { background: rgba(253, 248, 239, 0.1); border-color: rgba(253, 248, 239, 0.55); }
 }
 
 @media (max-width: 600px) {
-  .media { aspect-ratio: 4 / 3; }
-  .text { padding: 26px 20px 34px; }
+  .wrap { padding: 36px 18px 56px; }
+  .media { width: min(78vw, 280px); margin-bottom: 22px; }
+  .actions { width: 100%; flex-direction: column; }
   .primary, .secondary { width: 100%; justify-content: center; }
 }
