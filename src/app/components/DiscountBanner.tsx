@@ -49,6 +49,8 @@ export default function DiscountBanner() {
   const confetti = useMemo(() => makeConfetti(60), []);
 
   useEffect(() => {
+    // Pe telefon nu afișăm deloc oferta de 10%.
+    if (window.matchMedia("(max-width: 600px)").matches) return;
     try {
       if (localStorage.getItem(STORAGE_KEY)) return;
     } catch {
