@@ -73,15 +73,17 @@
   animation: floatUp 18s linear infinite;
   animation-delay: calc(var(--i) * -2.2s);
   filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.08));
-  will-change: bottom, transform, opacity;
+  /* Doar transform + opacity: `bottom` ar forța recalcularea layout-ului la
+     fiecare cadru, insuportabil pe telefoane. */
+  will-change: transform, opacity;
 }
 
 @keyframes floatUp {
-  0%   { bottom: -60px; opacity: 0; transform: rotate(0deg) scale(0.9); }
+  0%   { transform: translateY(0) rotate(0deg) scale(0.9); opacity: 0; }
   12%  { opacity: 0.65; }
   68%  { opacity: 0.65; }
   92%  { opacity: 0; }
-  100% { bottom: calc(100% + 80px); opacity: 0; transform: rotate(300deg) scale(1.05); }
+  100% { transform: translateY(-110vh) rotate(300deg) scale(1.05); opacity: 0; }
 }
 
 /* ── Inner layout ── */

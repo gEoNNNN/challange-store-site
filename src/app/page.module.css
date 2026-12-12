@@ -21,6 +21,8 @@
   pointer-events: none;
 }
 
+/* Gradientul radial e deja estompat: fără `filter: blur()`, care pe iOS
+   consumă multă memorie GPU și poate duce la crash de proces. */
 .blob1 {
   position: absolute;
   top: -15%;
@@ -29,7 +31,6 @@
   height: 700px;
   border-radius: 50%;
   background: radial-gradient(circle, rgba(1, 147, 74, 0.22) 0%, transparent 68%);
-  filter: blur(90px);
 }
 
 .blob2 {
@@ -40,7 +41,6 @@
   height: 600px;
   border-radius: 50%;
   background: radial-gradient(circle, rgba(255, 111, 175, 0.18) 0%, transparent 68%);
-  filter: blur(100px);
 }
 
 .blob3 {
@@ -51,7 +51,6 @@
   height: 560px;
   border-radius: 50%;
   background: radial-gradient(circle, rgba(255, 214, 107, 0.20) 0%, transparent 68%);
-  filter: blur(90px);
 }
 
 .blob4 {
@@ -62,7 +61,6 @@
   height: 360px;
   border-radius: 50%;
   background: radial-gradient(circle, rgba(255, 138, 61, 0.14) 0%, transparent 68%);
-  filter: blur(80px);
 }
 
 /* ─────────────────────────────────────────
@@ -467,6 +465,8 @@
    RESPONSIVE
 ───────────────────────────────────────── */
 @media (max-width: 960px) {
+  /* Petele decorative de fundal sunt fixe pe tot ecranul: le scoatem pe telefon. */
+  .bgBlobs { display: none; }
 .nav { position: relative; }
   .navLinks { display: none; }
   .navLogin { display: none; }
@@ -499,24 +499,25 @@
     padding: 24px 22px;
     align-items: center;
     text-align: center;
-    text-shadow: 0 2px 14px rgba(4, 18, 12, 0.75), 0 1px 3px rgba(4, 18, 12, 0.6);
+    text-shadow: 0 2px 18px rgba(4, 18, 12, 0.95), 0 0 42px rgba(4, 18, 12, 0.8), 0 1px 3px rgba(4, 18, 12, 0.9);
   }
 
-  /* Cețe neregulată în spatele textului: pete radiale suprapuse, estompate
-     puternic — fără margini drepte, fără dreptunghi. */
+  /* Voal moale în spatele textului: un singur gradient eliptic care se
+     stinge complet înainte de marginea cutiei — fără margini drepte și
+     fără `filter: blur()` (scump pe iOS). */
   .heroText::before {
     content: "";
     position: absolute;
-    inset: -22% -12%;
+    inset: -14% -12%;
     z-index: -1;
     pointer-events: none;
-    background:
-      radial-gradient(48% 52% at 24% 28%, rgba(5, 26, 17, 0.92) 0%, rgba(5, 26, 17, 0.62) 52%, transparent 84%),
-      radial-gradient(46% 50% at 78% 36%, rgba(5, 26, 17, 0.9) 0%, rgba(5, 26, 17, 0.58) 54%, transparent 86%),
-      radial-gradient(58% 46% at 38% 76%, rgba(5, 26, 17, 0.9) 0%, rgba(5, 26, 17, 0.6) 50%, transparent 82%),
-      radial-gradient(42% 40% at 86% 84%, rgba(5, 26, 17, 0.82) 0%, transparent 80%),
-      radial-gradient(74% 76% at 50% 52%, rgba(5, 26, 17, 0.62) 0%, rgba(5, 26, 17, 0.34) 62%, transparent 92%);
-    filter: blur(28px);
+    background: radial-gradient(
+      ellipse 70% 62% at 50% 50%,
+      rgba(5, 26, 17, 0.9) 0%,
+      rgba(5, 26, 17, 0.7) 45%,
+      rgba(5, 26, 17, 0.3) 70%,
+      transparent 86%
+    );
   }
 
   .heroText h1 {

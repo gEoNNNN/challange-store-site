@@ -273,6 +273,13 @@
 /* ── Responsive ── */
 @media (max-width: 960px) {
   .nav { position: relative; }
+  /* Fără blur de fundal pe telefon: pe iOS consumă memorie GPU la fiecare cadru. */
+  .nav,
+  .mobileMenu {
+    background: #ffffff;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
   .navLinks { display: none; }
   .navLogin { display: none; }
   .navCta { display: none; }

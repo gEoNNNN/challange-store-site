@@ -25,9 +25,14 @@
   100% { transform: translate3d(0, 110vh, 0); }
 }
 
-/* Mai puține fulgi pe telefon: nu merită randarea. */
+/* Pe telefon: mai puțini fulgi și fără umbră/gradient — fiecare strat
+   animat consumă memorie GPU pe iOS. */
 @media (max-width: 640px) {
-  .flake:nth-child(n + 31) { display: none; }
+  .flake:nth-child(n + 13) { display: none; }
+  .flake {
+    background: #ffffff;
+    box-shadow: none;
+  }
 }
 
 /* Fără mișcare pentru cine a cerut asta în sistem. */
